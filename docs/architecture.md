@@ -51,7 +51,10 @@ set of service configurations.
 
 `normalizeWorkload()` coerces any untrusted object (persisted state, imported
 file, shared URL) into this shape: invalid, infinite, negative, or missing
-numbers collapse to safe values, and unknown fields are dropped. It never throws.
+numbers collapse to safe values; every user-controlled numeric field is capped
+by a central planning limit; and unsupported regions, service options, and RDS
+engine ids fall back to known form values. Unknown fields are dropped. It never
+throws.
 
 ## The estimate
 

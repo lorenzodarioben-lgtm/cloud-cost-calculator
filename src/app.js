@@ -7,7 +7,13 @@ import {
 } from './calculator.js';
 import { buildRecommendations } from './recommendations.js';
 import { createDonutSvg, createLegendItems } from './charts.js';
-import { createDefaultWorkload, listPresets, normalizeWorkload, presetWorkload } from './state.js';
+import {
+  LIMITS,
+  createDefaultWorkload,
+  listPresets,
+  normalizeWorkload,
+  presetWorkload,
+} from './state.js';
 import {
   deleteScenario,
   getScenario,
@@ -107,6 +113,28 @@ const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: '
 
 const STORAGE_KEY = 'cloud-cost-calculator-workload';
 
+/** Keep the browser's native number constraints aligned with state.js. */
+const NUMERIC_INPUT_LIMITS = new Map([
+  [ec2QuantityInput, LIMITS.ec2Quantity],
+  [ec2HoursInput, LIMITS.ec2Hours],
+  [ec2RateInput, LIMITS.ec2Rate],
+  [ebsVolumesInput, LIMITS.ebsVolumes],
+  [storageGbInput, LIMITS.ebsSizeGb],
+  [storageRateInput, LIMITS.ebsRate],
+  [s3StorageInput, LIMITS.s3StorageGb],
+  [s3RateInput, LIMITS.s3Rate],
+  [s3RequestsInput, LIMITS.s3Requests],
+  [s3RequestRateInput, LIMITS.s3RequestRate],
+  [rdsQuantityInput, LIMITS.rdsQuantity],
+  [rdsHoursInput, LIMITS.rdsHours],
+  [rdsRateInput, LIMITS.rdsInstanceRate],
+  [rdsStorageInput, LIMITS.rdsStorageGb],
+  [rdsStorageRateInput, LIMITS.rdsStorageRate],
+  [dtGbInput, LIMITS.dataTransferGb],
+  [dtRateInput, LIMITS.dataTransferRate],
+  [budgetInput, LIMITS.budget],
+]);
+
 /** Optional services that can be toggled on/off from their section header. */
 const OPTIONAL_SERVICES = ['ebs', 's3', 'rds', 'dataTransfer'];
 
@@ -122,6 +150,12 @@ function reflectServiceEnabled(serviceId, enabled) {
     .forEach((element) => {
       element.disabled = !enabled;
     });
+}
+
+function applyNumericInputLimits() {
+  NUMERIC_INPUT_LIMITS.forEach((limit, input) => {
+    input.max = String(limit);
+  });
 }
 
 function populateRegions(select) {
@@ -711,6 +745,7 @@ function initTheme() {
 /* --- Initialization --- */
 
 initTheme();
+applyNumericInputLimits();
 populateRegions(regionSelect);
 populatePresets();
 
@@ -747,7 +782,22 @@ scenarioForm.addEventListener('submit', (event) => {
 
 compareTarget.addEventListener('change', renderComparison);
 
-form.addEventListener('input', render);
+form.addEventListener('input', (event) => {
+  render();
+
+  if (
+    event.target instanceof HTMLInputElement &&
+    event.target.type === 'number' &&
+    Number.isFinite(event.target.valueAsNumber) &&
+    (event.target.valueAsNumber < Number(event.target.min) ||
+      event.target.valueAsNumber > Number(event.target.max))
+  ) {
+    // Correct a pasted/out-of-range value immediately so the visible form,
+    // persisted state, and estimate always agree without disrupting partial
+    // decimal entry such as "0.".
+    writeWorkload(readWorkload());
+  }
+});
 
 regionSelect.addEventListener('change', () => {
   const region = currentRegion();

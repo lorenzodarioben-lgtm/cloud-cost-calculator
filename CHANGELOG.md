@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. This project adheres to
 semantic-versioning-style headings.
 
+## Unreleased
+
+### Fixed
+
+- Centralized finite planning limits for every numeric workload input, including
+  editable rates, storage, requests, data transfer, and budget values.
+- Canonicalized imported, persisted, and shared region/service identifiers so
+  malformed state always remains representable by the form.
+- Synced browser number constraints with the calculation model and reconciled
+  pasted out-of-range values immediately.
+
 ## 2.0.0 - FinOps workbench
 
 A major expansion from a simple EC2/EBS estimator into a multi-service planning

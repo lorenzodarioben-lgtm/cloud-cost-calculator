@@ -27,7 +27,24 @@ numbers:
 | Europe (Ireland) | 1.08 |
 
 All rates are editable in the UI, so you can override any assumption for a
-specific region, OS, or pricing model.
+specific region, OS, or pricing model within the planner guardrails below.
+
+## Planner guardrails
+
+The calculator applies finite application-level caps to every numeric field.
+They are intentionally much higher than the included presets and protect saved,
+imported, and shared estimates from accidental extreme values. They are **not**
+AWS service limits.
+
+| Input | Maximum |
+| --- | ---: |
+| Monthly budget | $10,000,000 |
+| EC2 instances / monthly runtime / hourly rate | 1,000 / 744 hours / $10 |
+| EBS volumes / GB per volume / GB-month rate | 100 / 16,384 GB / $10 |
+| S3 storage / storage rate / monthly requests / request rate per 1,000 | 1,000,000 GB / $10 / 10,000,000,000 / $1 |
+| RDS instances / monthly runtime / instance rate | 100 / 744 hours / $10 |
+| RDS storage / storage rate | 16,384 GB / $10 |
+| Outbound data transfer / rate | 1,000,000 GB / $10 |
 
 ## Reference rates (us-east-1, factor 1.0)
 

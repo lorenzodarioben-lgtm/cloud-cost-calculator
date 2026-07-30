@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   countEnabledServices,
   createDefaultWorkload,
+  LIMITS,
   normalizeWorkload,
   updateService,
   WORKLOAD_VERSION,
@@ -55,6 +56,96 @@ describe('normalizeWorkload', () => {
     assert.equal(normalizeWorkload({ services: { ec2: { quantity: 0 } } }).services.ec2.quantity, 1);
     assert.equal(normalizeWorkload({ services: { ec2: { quantity: -3 } } }).services.ec2.quantity, 1);
     assert.equal(normalizeWorkload({ services: { ec2: { quantity: 999999 } } }).services.ec2.quantity, 1000);
+  });
+
+  it('caps every numeric field and canonicalizes unsupported identifiers', () => {
+    const workload = normalizeWorkload({
+      region: 'not-a-region',
+      budget: LIMITS.budget + 1,
+      services: {
+        ec2: {
+          instanceType: 'not-an-instance',
+          quantity: LIMITS.ec2Quantity + 1,
+          hours: LIMITS.ec2Hours + 1,
+          rate: LIMITS.ec2Rate + 1,
+        },
+        ebs: {
+          volumeType: 'not-a-volume',
+          volumes: LIMITS.ebsVolumes + 1,
+          sizeGb: LIMITS.ebsSizeGb + 1,
+          rate: LIMITS.ebsRate + 1,
+        },
+        s3: {
+          storageClass: 'not-a-class',
+          storageGb: LIMITS.s3StorageGb + 1,
+          rate: LIMITS.s3Rate + 1,
+          requests: LIMITS.s3Requests + 1,
+          requestRate: LIMITS.s3RequestRate + 1,
+        },
+        rds: {
+          engine: 'not-an-engine',
+          instanceClass: 'not-a-class',
+          quantity: LIMITS.rdsQuantity + 1,
+          hours: LIMITS.rdsHours + 1,
+          instanceRate: LIMITS.rdsInstanceRate + 1,
+          storageGb: LIMITS.rdsStorageGb + 1,
+          storageRate: LIMITS.rdsStorageRate + 1,
+        },
+        dataTransfer: { outboundGb: LIMITS.dataTransferGb + 1, rate: LIMITS.dataTransferRate + 1 },
+      },
+    });
+
+    assert.equal(workload.region, 'us-east-1');
+    assert.equal(workload.budget, LIMITS.budget);
+    assert.deepEqual(
+      workload.services.ec2,
+      {
+        ...workload.services.ec2,
+        instanceType: 't3.micro',
+        quantity: LIMITS.ec2Quantity,
+        hours: LIMITS.ec2Hours,
+        rate: LIMITS.ec2Rate,
+      },
+    );
+    assert.deepEqual(
+      workload.services.ebs,
+      {
+        ...workload.services.ebs,
+        volumeType: 'gp3',
+        volumes: LIMITS.ebsVolumes,
+        sizeGb: LIMITS.ebsSizeGb,
+        rate: LIMITS.ebsRate,
+      },
+    );
+    assert.deepEqual(
+      workload.services.s3,
+      {
+        ...workload.services.s3,
+        storageClass: 'standard',
+        storageGb: LIMITS.s3StorageGb,
+        rate: LIMITS.s3Rate,
+        requests: LIMITS.s3Requests,
+        requestRate: LIMITS.s3RequestRate,
+      },
+    );
+    assert.deepEqual(
+      workload.services.rds,
+      {
+        ...workload.services.rds,
+        engine: 'postgres',
+        instanceClass: 'db.t3.micro',
+        quantity: LIMITS.rdsQuantity,
+        hours: LIMITS.rdsHours,
+        instanceRate: LIMITS.rdsInstanceRate,
+        storageGb: LIMITS.rdsStorageGb,
+        storageRate: LIMITS.rdsStorageRate,
+      },
+    );
+    assert.deepEqual(workload.services.dataTransfer, {
+      ...workload.services.dataTransfer,
+      outboundGb: LIMITS.dataTransferGb,
+      rate: LIMITS.dataTransferRate,
+    });
   });
 
   it('respects an explicit disabled flag but defaults to enabled', () => {

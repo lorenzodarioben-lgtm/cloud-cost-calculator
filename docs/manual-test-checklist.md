@@ -11,6 +11,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 ## Services
 
 - [ ] Changing EC2 instances, hours, or rate updates the estimate.
+- [ ] Pasting a value above a numeric field's maximum corrects it immediately,
+  and the displayed value matches the capped estimate.
 - [ ] Changing EBS volumes, size, or rate updates the estimate.
 - [ ] Enabling S3 adds storage and request line items.
 - [ ] Enabling RDS adds instance and storage line items.
@@ -55,6 +57,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] Importing malformed JSON shows an error, not a crash.
 - [ ] Copy share link produces a URL; opening it loads that workload.
 - [ ] A malformed `?s=` link falls back to the saved estimate with a notice.
+- [ ] An imported or shared workload with unknown region/service option ids
+  falls back to supported form selections without breaking the UI.
 
 ## Theme and reduced motion
 

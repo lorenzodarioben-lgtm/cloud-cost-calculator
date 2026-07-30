@@ -189,7 +189,9 @@ cloud-cost-calculator/
   single DOM-orchestration module, with one service registry that feeds totals,
   charts, exports, and comparison.
 - **Defensive input handling:** every numeric input, local-storage payload,
-  imported file, and shared URL is normalized and can never crash the app.
+  imported file, and shared URL is normalized to a documented finite planning
+  range; unsupported region and service identifiers safely fall back to known
+  form options.
 - **Accessibility:** WCAG-minded landmarks, focus states, non-colour status
   signalling, and reduced-motion support.
 - **Testing:** 120+ Node tests covering calculations, edge cases, storage,

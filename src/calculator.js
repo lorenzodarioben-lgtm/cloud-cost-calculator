@@ -9,7 +9,7 @@
  */
 
 import { clampRange, clampZero } from './validation.js';
-import { normalizeWorkload } from './state.js';
+import { LIMITS, normalizeWorkload } from './state.js';
 
 const MONEY_FORMATTER = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -69,9 +69,9 @@ export const SERVICE_DEFINITIONS = [
     id: 'ec2',
     label: 'EC2 compute',
     estimate(service) {
-      const quantity = clampRange(service.quantity, 0, 1000, 1);
-      const hours = clampRange(service.hours, 0, 744);
-      const rate = clampZero(service.rate);
+      const quantity = clampRange(service.quantity, 0, LIMITS.ec2Quantity, 1);
+      const hours = clampRange(service.hours, 0, LIMITS.ec2Hours);
+      const rate = clampRange(service.rate, 0, LIMITS.ec2Rate);
       const instances = quantity === 1 ? '' : `${formatQuantity(quantity)} × `;
       return [
         {
@@ -86,9 +86,9 @@ export const SERVICE_DEFINITIONS = [
     id: 'ebs',
     label: 'EBS storage',
     estimate(service) {
-      const volumes = clampRange(service.volumes, 0, 100, 1);
-      const sizeGb = clampZero(service.sizeGb);
-      const rate = clampZero(service.rate);
+      const volumes = clampRange(service.volumes, 0, LIMITS.ebsVolumes, 1);
+      const sizeGb = clampRange(service.sizeGb, 0, LIMITS.ebsSizeGb);
+      const rate = clampRange(service.rate, 0, LIMITS.ebsRate);
       const count = volumes === 1 ? '' : `${formatQuantity(volumes)} × `;
       return [
         {
@@ -103,10 +103,10 @@ export const SERVICE_DEFINITIONS = [
     id: 's3',
     label: 'S3 object storage',
     estimate(service) {
-      const storageGb = clampZero(service.storageGb);
-      const rate = clampZero(service.rate);
-      const requests = clampZero(service.requests);
-      const requestRate = clampZero(service.requestRate); // per 1,000 requests
+      const storageGb = clampRange(service.storageGb, 0, LIMITS.s3StorageGb);
+      const rate = clampRange(service.rate, 0, LIMITS.s3Rate);
+      const requests = clampRange(service.requests, 0, LIMITS.s3Requests);
+      const requestRate = clampRange(service.requestRate, 0, LIMITS.s3RequestRate); // per 1,000 requests
       const items = [
         {
           label: 'S3 storage',
@@ -128,11 +128,11 @@ export const SERVICE_DEFINITIONS = [
     id: 'rds',
     label: 'RDS database',
     estimate(service) {
-      const quantity = clampRange(service.quantity, 0, 100, 1);
-      const hours = clampRange(service.hours, 0, 744);
-      const instanceRate = clampZero(service.instanceRate);
-      const storageGb = clampZero(service.storageGb);
-      const storageRate = clampZero(service.storageRate);
+      const quantity = clampRange(service.quantity, 0, LIMITS.rdsQuantity, 1);
+      const hours = clampRange(service.hours, 0, LIMITS.rdsHours);
+      const instanceRate = clampRange(service.instanceRate, 0, LIMITS.rdsInstanceRate);
+      const storageGb = clampRange(service.storageGb, 0, LIMITS.rdsStorageGb);
+      const storageRate = clampRange(service.storageRate, 0, LIMITS.rdsStorageRate);
       const engine = RDS_ENGINE_LABELS[service.engine] ?? 'Database';
       const count = quantity === 1 ? '' : `${formatQuantity(quantity)} × `;
       const items = [
@@ -156,8 +156,8 @@ export const SERVICE_DEFINITIONS = [
     id: 'dataTransfer',
     label: 'Data transfer',
     estimate(service) {
-      const outboundGb = clampZero(service.outboundGb);
-      const rate = clampZero(service.rate);
+      const outboundGb = clampRange(service.outboundGb, 0, LIMITS.dataTransferGb);
+      const rate = clampRange(service.rate, 0, LIMITS.dataTransferRate);
       return [
         {
           label: 'Outbound transfer',
