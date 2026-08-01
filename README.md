@@ -185,7 +185,7 @@ cloud-cost-calculator/
 
 ## Portfolio talking points
 
-- **Architecture:** a pure, testable calculation core cleanly separated from a
+- **Architecture:** a pure, testable calculation core cleanly separated from a 
   single DOM-orchestration module, with one service registry that feeds totals,
   charts, exports, and comparison.
 - **Defensive input handling:** every numeric input, local-storage payload,
