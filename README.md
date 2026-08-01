@@ -9,7 +9,7 @@ and no build step.
 > sample assumption* for learning and portfolio use. Rates are **not fetched
 > live** and are **not an official AWS quote**. Real bills vary by region,
 > operating system, usage model, taxes, free-tier credits, data transfer,
-> snapshots, monitoring, commitment discounts, and other services.
+> snapshots, monitoring, commitment discounts, and other services.  
 
 ## Live demo
 
