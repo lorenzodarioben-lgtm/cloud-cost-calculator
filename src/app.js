@@ -16,6 +16,7 @@ import {
 } from './state.js';
 import {
   deleteScenario,
+  duplicateScenario,
   getScenario,
   loadScenarios,
   renameScenario,
@@ -598,11 +599,16 @@ function buildScenarioRow(scenario) {
   const actions = document.createElement('div');
   actions.className = 'scenario-actions';
   const load = actionButton('Load', 'data-load');
+  const duplicate = actionButton('Duplicate', 'data-duplicate');
   const rename = actionButton('Rename', 'data-rename');
   const remove = actionButton('Delete', 'data-delete', 'danger');
   load.addEventListener('click', () => {
     writeWorkload(scenario.workload);
     render();
+  });
+  duplicate.addEventListener('click', () => {
+    duplicateScenario(scenarioStorage, scenario.id);
+    renderScenarios();
   });
   rename.addEventListener('click', () => {
     editingScenarioId = scenario.id;
@@ -615,7 +621,7 @@ function buildScenarioRow(scenario) {
     }
     renderScenarios();
   });
-  actions.append(load, rename, remove);
+  actions.append(load, duplicate, rename, remove);
 
   li.append(main, actions);
   return li;

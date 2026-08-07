@@ -113,6 +113,33 @@ export function saveScenario(storage, name, workload) {
   return store.scenarios;
 }
 
+/** Duplicate a scenario with a unique, readable copy name for what-if work. */
+export function duplicateScenario(storage, id) {
+  const store = readStore(storage);
+  const source = store.scenarios.find((scenario) => scenario.id === id);
+  if (!source) {
+    return store.scenarios;
+  }
+
+  const names = new Set(store.scenarios.map((scenario) => scenario.name.toLowerCase()));
+  const base = `${source.name.slice(0, 53)} copy`;
+  let suffix = 1;
+  let name = base;
+  while (names.has(name.toLowerCase())) {
+    suffix += 1;
+    name = `${base} ${suffix}`;
+  }
+
+  store.scenarios.unshift({
+    id: makeId(),
+    name,
+    savedAt: new Date().toISOString(),
+    workload: normalizeWorkload(source.workload),
+  });
+  writeStore(storage, store);
+  return store.scenarios;
+}
+
 /** Delete a scenario by id. Returns the updated list. */
 export function deleteScenario(storage, id) {
   const store = readStore(storage);

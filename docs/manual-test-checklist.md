@@ -43,7 +43,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 ## Scenarios
 
 - [ ] Saving names the scenario, shows its monthly total, and hides the empty state.
-- [ ] Load restores a saved workload; Rename and Delete work.
+- [ ] Load restores a saved workload; Duplicate creates a separately named copy;
+  Rename and Delete work.
 - [ ] Reloading the page does not break the calculator with saved state present.
 
 ## Comparison

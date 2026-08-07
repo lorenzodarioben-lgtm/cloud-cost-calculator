@@ -3,6 +3,7 @@ import { beforeEach, describe, it } from 'node:test';
 import {
   SCENARIO_STORE_VERSION,
   deleteScenario,
+  duplicateScenario,
   loadScenarios,
   readStore,
   renameScenario,
@@ -53,6 +54,21 @@ describe('scenario storage', () => {
     const scenarios = loadScenarios(storage);
     assert.equal(scenarios.length, 1);
     assert.equal(scenarios[0].workload.budget, 999);
+  });
+
+  it('duplicates a scenario with an independent workload and a unique name', () => {
+    saveScenario(storage, 'Production', createDefaultWorkload());
+    const [source] = loadScenarios(storage);
+    duplicateScenario(storage, source.id);
+    duplicateScenario(storage, source.id);
+    const scenarios = loadScenarios(storage);
+
+    assert.deepEqual(
+      scenarios.map((scenario) => scenario.name),
+      ['Production copy 2', 'Production copy', 'Production'],
+    );
+    assert.notEqual(scenarios[0].id, source.id);
+    assert.notStrictEqual(scenarios[0].workload, source.workload);
   });
 
   it('ignores empty names', () => {
