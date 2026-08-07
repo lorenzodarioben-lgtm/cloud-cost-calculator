@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
   SCENARIO_STORE_VERSION,
+  SCENARIO_NAME_MAX_LENGTH,
+  SCENARIO_STORE_MAX,
   deleteScenario,
   duplicateScenario,
+  getScenario,
   loadScenarios,
   readStore,
   renameScenario,
@@ -93,6 +96,28 @@ describe('scenario storage', () => {
     renameScenario(storage, scenario.id, '  ');
     assert.equal(loadScenarios(storage)[0].name, 'New');
   });
+
+  it('normalizes names, promotes upserts, and preserves unique names on rename', () => {
+    saveScenario(storage, 'First', createDefaultWorkload());
+    saveScenario(storage, 'Second', createDefaultWorkload());
+    saveScenario(storage, '  first  ', createDefaultWorkload());
+    assert.deepEqual(loadScenarios(storage).map((scenario) => scenario.name), ['first', 'Second']);
+
+    const [first, second] = loadScenarios(storage);
+    renameScenario(storage, second.id, first.name);
+    assert.equal(getScenario(storage, second.id).name, 'Second');
+  });
+
+  it('keeps only the newest bounded number of scenarios', () => {
+    for (let index = 0; index <= SCENARIO_STORE_MAX; index += 1) {
+      saveScenario(storage, `Scenario ${index}`, createDefaultWorkload());
+    }
+    const scenarios = loadScenarios(storage);
+
+    assert.equal(scenarios.length, SCENARIO_STORE_MAX);
+    assert.equal(scenarios[0].name, `Scenario ${SCENARIO_STORE_MAX}`);
+    assert.equal(scenarios.some((scenario) => scenario.name === 'Scenario 0'), false);
+  });
 });
 
 describe('scenario resilience', () => {
@@ -124,5 +149,23 @@ describe('scenario resilience', () => {
     const scenarios = loadScenarios(storage);
     assert.equal(scenarios.length, 1);
     assert.equal(scenarios[0].name, 'Legacy');
+  });
+
+  it('repairs duplicate stored identities and trims oversized names', () => {
+    const payload = JSON.stringify({
+      scenarios: [
+        {
+          id: 'same',
+          name: `  ${'x'.repeat(SCENARIO_NAME_MAX_LENGTH + 5)}  `,
+          workload: createDefaultWorkload(),
+        },
+        { id: 'same', name: 'Different name', workload: createDefaultWorkload() },
+        { id: 'other', name: 'different name', workload: createDefaultWorkload() },
+      ],
+    });
+    const scenarios = loadScenarios(memoryStorage(payload));
+
+    assert.equal(scenarios.length, 2);
+    assert.equal(scenarios[0].name.length, SCENARIO_NAME_MAX_LENGTH);
   });
 });

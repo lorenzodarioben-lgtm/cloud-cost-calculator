@@ -11,6 +11,8 @@
 import { normalizeWorkload } from './state.js';
 
 export const SCENARIO_STORE_VERSION = 1;
+export const SCENARIO_NAME_MAX_LENGTH = 60;
+export const SCENARIO_STORE_MAX = 50;
 const STORAGE_KEY = 'cloud-cost-calculator-scenarios';
 
 function emptyStore() {
@@ -21,12 +23,19 @@ function makeId() {
   return `scn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function normalizeScenarioName(value) {
+  return String(value ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, SCENARIO_NAME_MAX_LENGTH);
+}
+
 /** Validate and repair a single stored entry; returns null if unusable. */
 function sanitizeScenario(entry) {
   if (!entry || typeof entry !== 'object') {
     return null;
   }
-  const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+  const name = normalizeScenarioName(entry.name);
   if (!name) {
     return null;
   }
@@ -54,7 +63,25 @@ function migrate(parsed) {
     : Array.isArray(parsed)
       ? parsed
       : [];
-  const scenarios = list.map(sanitizeScenario).filter(Boolean);
+  const scenarioIds = new Set();
+  const scenarioNames = new Set();
+  const scenarios = [];
+  for (const entry of list) {
+    const scenario = sanitizeScenario(entry);
+    if (!scenario) {
+      continue;
+    }
+    const nameKey = scenario.name.toLowerCase();
+    if (scenarioIds.has(scenario.id) || scenarioNames.has(nameKey)) {
+      continue;
+    }
+    scenarioIds.add(scenario.id);
+    scenarioNames.add(nameKey);
+    scenarios.push(scenario);
+    if (scenarios.length === SCENARIO_STORE_MAX) {
+      break;
+    }
+  }
   return { version: SCENARIO_STORE_VERSION, scenarios };
 }
 
@@ -89,7 +116,7 @@ export function loadScenarios(storage) {
  * An empty name is ignored.
  */
 export function saveScenario(storage, name, workload) {
-  const cleanName = String(name ?? '').trim();
+  const cleanName = normalizeScenarioName(name);
   if (!cleanName) {
     return loadScenarios(storage);
   }
@@ -105,10 +132,12 @@ export function saveScenario(storage, name, workload) {
   );
   if (existingIndex >= 0) {
     entry.id = store.scenarios[existingIndex].id;
-    store.scenarios[existingIndex] = entry;
+    store.scenarios.splice(existingIndex, 1);
+    store.scenarios.unshift(entry);
   } else {
     store.scenarios.unshift(entry);
   }
+  store.scenarios = store.scenarios.slice(0, SCENARIO_STORE_MAX);
   writeStore(storage, store);
   return store.scenarios;
 }
@@ -122,12 +151,16 @@ export function duplicateScenario(storage, id) {
   }
 
   const names = new Set(store.scenarios.map((scenario) => scenario.name.toLowerCase()));
-  const base = `${source.name.slice(0, 53)} copy`;
+  const sourceName = normalizeScenarioName(source.name);
   let suffix = 1;
-  let name = base;
+  const nextName = () => {
+    const copySuffix = suffix === 1 ? ' copy' : ` copy ${suffix}`;
+    return `${sourceName.slice(0, SCENARIO_NAME_MAX_LENGTH - copySuffix.length).trim()}${copySuffix}`;
+  };
+  let name = nextName();
   while (names.has(name.toLowerCase())) {
     suffix += 1;
-    name = `${base} ${suffix}`;
+    name = nextName();
   }
 
   store.scenarios.unshift({
@@ -136,6 +169,7 @@ export function duplicateScenario(storage, id) {
     savedAt: new Date().toISOString(),
     workload: normalizeWorkload(source.workload),
   });
+  store.scenarios = store.scenarios.slice(0, SCENARIO_STORE_MAX);
   writeStore(storage, store);
   return store.scenarios;
 }
@@ -150,13 +184,16 @@ export function deleteScenario(storage, id) {
 
 /** Rename a scenario by id. Empty names are ignored. Returns the updated list. */
 export function renameScenario(storage, id, name) {
-  const cleanName = String(name ?? '').trim();
+  const cleanName = normalizeScenarioName(name);
   if (!cleanName) {
     return loadScenarios(storage);
   }
   const store = readStore(storage);
   const scenario = store.scenarios.find((entry) => entry.id === id);
-  if (scenario) {
+  const conflicts = store.scenarios.some(
+    (entry) => entry.id !== id && entry.name.toLowerCase() === cleanName.toLowerCase(),
+  );
+  if (scenario && !conflicts) {
     scenario.name = cleanName;
     writeStore(storage, store);
   }
