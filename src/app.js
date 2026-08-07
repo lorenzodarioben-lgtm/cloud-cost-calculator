@@ -24,7 +24,7 @@ import {
   saveScenario,
 } from './scenarios.js';
 import { compareEstimates } from './compare.js';
-import { buildFilename, parseImport, toCsv, toJson } from './export.js';
+import { buildFilename, parseImport, toCsv, toJson, validateImportFile } from './export.js';
 import { buildShareUrl, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
@@ -786,7 +786,9 @@ function exportCsv() {
 }
 
 async function importJsonFile(file) {
-  if (!file) {
+  const validation = validateImportFile(file);
+  if (!validation.ok) {
+    setShareFeedback(validation.error, 'error');
     return;
   }
   try {

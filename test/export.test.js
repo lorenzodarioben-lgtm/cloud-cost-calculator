@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildFilename, parseImport, toCsv, toExportObject, toJson } from '../src/export.js';
+import {
+  MAX_IMPORT_BYTES,
+  buildFilename,
+  parseImport,
+  toCsv,
+  toExportObject,
+  toJson,
+  validateImportFile,
+} from '../src/export.js';
 import { createDefaultWorkload } from '../src/state.js';
 import { estimateWorkload } from '../src/calculator.js';
 
@@ -33,6 +41,22 @@ describe('JSON export/import', () => {
     assert.equal(parseImport('42').ok, false);
     assert.equal(parseImport('{"foo":"bar"}').ok, false);
     assert.equal(parseImport('null').ok, false);
+  });
+
+  it('rejects oversized text before parsing it', () => {
+    const result = parseImport('x'.repeat(MAX_IMPORT_BYTES + 1));
+    assert.equal(result.ok, false);
+    assert.match(result.error, /too large/i);
+  });
+});
+
+describe('validateImportFile', () => {
+  it('accepts a small JSON file and rejects unsafe file metadata', () => {
+    assert.deepEqual(validateImportFile({ name: 'estimate.json', type: 'application/json', size: 100 }), {
+      ok: true,
+    });
+    assert.equal(validateImportFile({ name: 'estimate.txt', type: 'text/plain', size: 100 }).ok, false);
+    assert.equal(validateImportFile({ name: 'estimate.json', type: 'application/json', size: MAX_IMPORT_BYTES + 1 }).ok, false);
   });
 });
 

@@ -9,6 +9,7 @@
 import { normalizeWorkload } from './state.js';
 
 export const EXPORT_VERSION = 1;
+export const MAX_IMPORT_BYTES = 1_000_000;
 const APP_ID = 'cloud-cost-calculator';
 
 /** Build the export envelope for a workload. */
@@ -34,6 +35,9 @@ export function toJson(workload, name) {
  * Returns { ok, workload, name } or { ok: false, error }.
  */
 export function parseImport(text) {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_BYTES) {
+    return { ok: false, error: 'That import is too large. Use a JSON estimate smaller than 1 MB.' };
+  }
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -57,6 +61,26 @@ export function parseImport(text) {
     workload: normalizeWorkload(source),
     name: typeof parsed.name === 'string' ? parsed.name : undefined,
   };
+}
+
+/** Validate a browser File before reading its potentially untrusted contents. */
+export function validateImportFile(file) {
+  if (!file || typeof file !== 'object') {
+    return { ok: false, error: 'Choose a JSON estimate to import.' };
+  }
+  if (!Number.isFinite(file.size) || file.size < 0) {
+    return { ok: false, error: 'That file could not be validated.' };
+  }
+  if (file.size > MAX_IMPORT_BYTES) {
+    return { ok: false, error: 'That import is too large. Use a JSON estimate smaller than 1 MB.' };
+  }
+  const type = String(file.type ?? '').toLowerCase();
+  const name = String(file.name ?? '');
+  const hasJsonType = type === '' || type === 'application/json' || type === 'text/json';
+  if (!hasJsonType && !/\.json$/i.test(name)) {
+    return { ok: false, error: 'Choose a JSON (.json) estimate file.' };
+  }
+  return { ok: true };
 }
 
 function csvCell(value) {
