@@ -147,8 +147,13 @@ The project is static, so GitHub Pages works with no build step:
 
 1. Push the repository to GitHub.
 2. Open **Settings -> Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Select the `main` branch and the `/root` folder, then save.
+3. Under **Build and deployment**, choose **GitHub Actions** as the source.
+4. The included **Deploy GitHub Pages** workflow publishes the static site on
+   each push to `main` (or can be run manually from the Actions tab).
+
+The workflow follows GitHub's current static Pages artifact flow and requires
+the repository's Pages source to be set to GitHub Actions. It has a dedicated
+`github-pages` environment and the minimum Pages/OIDC permissions.
 
 See [docs/deployment-notes.md](docs/deployment-notes.md).
 
