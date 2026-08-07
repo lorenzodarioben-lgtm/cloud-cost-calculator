@@ -26,6 +26,7 @@ import { compareEstimates } from './compare.js';
 import { buildFilename, parseImport, toCsv, toJson } from './export.js';
 import { buildShareUrl, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
+import { normalizeEstimateName } from './estimate-name.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -37,6 +38,7 @@ import {
 } from './pricing.js';
 
 const form = document.querySelector('[data-calculator-form]');
+const estimateNameInput = document.querySelector('#estimate-name');
 const regionSelect = document.querySelector('#region');
 const instanceSelect = document.querySelector('#ec2-instance');
 const storageSelect = document.querySelector('#storage-type');
@@ -112,6 +114,7 @@ let editingScenarioId = null;
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
 const STORAGE_KEY = 'cloud-cost-calculator-workload';
+const ESTIMATE_NAME_STORAGE_KEY = 'cloud-cost-calculator-estimate-name';
 
 /** Keep the browser's native number constraints aligned with state.js. */
 const NUMERIC_INPUT_LIMITS = new Map([
@@ -230,6 +233,24 @@ function saveWorkload(workload) {
   } catch {
     /* storage may be unavailable (private mode); estimates still work in-memory */
   }
+}
+
+function loadEstimateName() {
+  try {
+    return normalizeEstimateName(localStorage.getItem(ESTIMATE_NAME_STORAGE_KEY));
+  } catch {
+    return normalizeEstimateName();
+  }
+}
+
+function saveEstimateName(value) {
+  const name = normalizeEstimateName(value);
+  try {
+    localStorage.setItem(ESTIMATE_NAME_STORAGE_KEY, name);
+  } catch {
+    /* storage may be unavailable (private mode); the current label still works */
+  }
+  return name;
 }
 
 /** Read the current form controls into a normalized workload. */
@@ -669,13 +690,14 @@ function downloadBlob(contents, mimeType, filename) {
 }
 
 function exportJson() {
-  const filename = buildFilename('estimate', 'json');
-  downloadBlob(toJson(readWorkload()), 'application/json', filename);
+  const name = saveEstimateName(estimateNameInput.value);
+  const filename = buildFilename(name, 'json');
+  downloadBlob(toJson(readWorkload(), name), 'application/json', filename);
   setShareFeedback(`Exported ${filename}.`, 'success');
 }
 
 function exportCsv() {
-  const filename = buildFilename('estimate', 'csv');
+  const filename = buildFilename(saveEstimateName(estimateNameInput.value), 'csv');
   downloadBlob(toCsv(estimateWorkload(readWorkload())), 'text/csv', filename);
   setShareFeedback(`Exported ${filename}.`, 'success');
 }
@@ -748,6 +770,7 @@ initTheme();
 applyNumericInputLimits();
 populateRegions(regionSelect);
 populatePresets();
+estimateNameInput.value = loadEstimateName();
 
 const sharedWorkload = parseShareParam(window.location.search);
 writeWorkload(sharedWorkload ?? loadWorkload());
@@ -783,6 +806,10 @@ scenarioForm.addEventListener('submit', (event) => {
 compareTarget.addEventListener('change', renderComparison);
 
 form.addEventListener('input', (event) => {
+  if (event.target === estimateNameInput) {
+    saveEstimateName(estimateNameInput.value);
+    return;
+  }
   render();
 
   if (

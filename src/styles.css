@@ -481,6 +481,10 @@ button.secondary-link {
   margin-bottom: 20px;
 }
 
+.estimate-name-field {
+  margin-bottom: 20px;
+}
+
 .field {
   display: grid;
   gap: 7px;

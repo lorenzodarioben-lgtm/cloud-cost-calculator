@@ -78,6 +78,22 @@
               </div>
             </div>
 
+            <div class="field field-full estimate-name-field">
+              <label for="estimate-name">Estimate name</label>
+              <input
+                id="estimate-name"
+                name="estimate-name"
+                type="text"
+                maxlength="60"
+                autocomplete="off"
+                placeholder="Estimate"
+                aria-describedby="estimate-name-hint"
+              />
+              <p id="estimate-name-hint" class="field-hint">
+                Used for local saves and download names. It is not included in share links.
+              </p>
+            </div>
+
             <div class="preset-bar">
               <span class="preset-bar-label" id="preset-bar-label">Start from a preset</span>
               <div class="preset-buttons" role="group" aria-labelledby="preset-bar-label" data-preset-buttons></div>
