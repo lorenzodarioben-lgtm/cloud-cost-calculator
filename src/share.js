@@ -66,3 +66,8 @@ export function hasShareParam(search) {
     return false;
   }
 }
+
+/** Feature-detect the native share sheet without depending on browser globals. */
+export function canUseWebShare(navigatorLike) {
+  return Boolean(navigatorLike && typeof navigatorLike.share === 'function');
+}

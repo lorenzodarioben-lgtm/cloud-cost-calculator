@@ -25,7 +25,7 @@ import {
 } from './scenarios.js';
 import { compareEstimates } from './compare.js';
 import { buildFilename, parseImport, toCsv, toJson, validateImportFile } from './export.js';
-import { buildShareUrl, hasShareParam, parseShareParam } from './share.js';
+import { buildShareUrl, canUseWebShare, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
 import { allocateSavingsTarget, buildSavingsPlan } from './savings.js';
@@ -115,6 +115,7 @@ const compareOtherLabel = document.querySelector('[data-compare-other-label]');
 const exportJsonButton = document.querySelector('[data-export-json]');
 const exportCsvButton = document.querySelector('[data-export-csv]');
 const copyLinkButton = document.querySelector('[data-copy-link]');
+const nativeShareButton = document.querySelector('[data-share-native]');
 const importInput = document.querySelector('[data-import]');
 const shareFeedback = document.querySelector('[data-share-feedback]');
 const themeButtons = document.querySelectorAll('[data-theme-choice]');
@@ -820,6 +821,28 @@ async function copyShareLink() {
   }
 }
 
+async function shareEstimate() {
+  if (!canUseWebShare(navigator)) {
+    await copyShareLink();
+    return;
+  }
+
+  const name = normalizeEstimateName(estimateNameInput.value);
+  const url = buildShareUrl(readWorkload(), window.location.origin + window.location.pathname);
+  try {
+    await navigator.share({
+      title: name,
+      text: `Cloud cost estimate: ${name}`,
+      url,
+    });
+    setShareFeedback('Share sheet opened.', 'success');
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      await copyShareLink();
+    }
+  }
+}
+
 /* --- Theme --- */
 
 function reflectThemeButtons(preference) {
@@ -856,6 +879,7 @@ applyNumericInputLimits();
 populateRegions(regionSelect);
 populatePresets();
 estimateNameInput.value = loadEstimateName();
+nativeShareButton.hidden = !canUseWebShare(navigator);
 
 const sharedWorkload = parseShareParam(window.location.search);
 writeWorkload(sharedWorkload ?? loadWorkload());
@@ -871,6 +895,7 @@ if (sharedWorkload) {
 exportJsonButton.addEventListener('click', exportJson);
 exportCsvButton.addEventListener('click', exportCsv);
 copyLinkButton.addEventListener('click', copyShareLink);
+nativeShareButton.addEventListener('click', shareEstimate);
 importInput.addEventListener('change', () => {
   importJsonFile(importInput.files[0]);
   importInput.value = '';

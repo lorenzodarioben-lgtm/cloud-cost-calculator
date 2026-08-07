@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   buildShareUrl,
+  canUseWebShare,
   decodeState,
   encodeState,
   hasShareParam,
@@ -45,5 +46,13 @@ describe('share state', () => {
   it('reports no workload for a query without the share param', () => {
     assert.equal(parseShareParam('?foo=bar'), null);
     assert.equal(hasShareParam('?foo=bar'), false);
+  });
+});
+
+describe('canUseWebShare', () => {
+  it('detects a native share function without requiring browser globals', () => {
+    assert.equal(canUseWebShare({ share() {} }), true);
+    assert.equal(canUseWebShare({}), false);
+    assert.equal(canUseWebShare(null), false);
   });
 });
