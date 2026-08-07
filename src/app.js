@@ -27,6 +27,7 @@ import { buildFilename, parseImport, toCsv, toJson } from './export.js';
 import { buildShareUrl, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
+import { allocateSavingsTarget, buildSavingsPlan } from './savings.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -83,6 +84,8 @@ const budgetAmountOutput = document.querySelector('[data-budget-amount]');
 const remainingLabel = document.querySelector('[data-remaining-label]');
 const remainingOutput = document.querySelector('[data-remaining]');
 const recommendationList = document.querySelector('[data-recommendations]');
+const savingsSummary = document.querySelector('[data-savings-summary]');
+const savingsTargets = document.querySelector('[data-savings-targets]');
 const breakdownBody = document.querySelector('[data-breakdown-body]');
 const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
 const breakdownChart = document.querySelector('[data-breakdown-chart]');
@@ -414,6 +417,35 @@ function renderRecommendations(estimate) {
   });
 }
 
+function renderSavingsPlan(estimate) {
+  const plan = buildSavingsPlan(estimate);
+  savingsTargets.replaceChildren();
+
+  if (plan.status === 'no-budget') {
+    savingsSummary.textContent = 'Set a monthly budget to create a concrete savings target.';
+    return;
+  }
+
+  if (plan.status === 'within') {
+    savingsSummary.textContent = `No reduction needed. This estimate has ${formatUsd(plan.headroom)} of monthly headroom.`;
+    return;
+  }
+
+  savingsSummary.textContent = `Reduce ${formatUsd(plan.monthlyGap)}/mo (${formatUsd(plan.annualGap)}/yr), about ${formatUsd(plan.dailyReductionTarget)} per day, to meet the budget.`;
+  allocateSavingsTarget(estimate)
+    .filter((target) => target.targetReduction > 0)
+    .forEach((target) => {
+      const item = document.createElement('li');
+      item.className = 'savings-target';
+      const label = document.createElement('span');
+      label.textContent = target.label;
+      const amount = document.createElement('strong');
+      amount.textContent = `Plan ${formatUsd(target.targetReduction)}/mo`;
+      item.append(label, amount);
+      savingsTargets.append(item);
+    });
+}
+
 function renderBreakdown(estimate) {
   const hasData = estimate.total > 0 && estimate.lineItems.length > 0;
   breakdownEmpty.hidden = hasData;
@@ -440,6 +472,7 @@ function render() {
   renderBreakdown(estimate);
   renderBudgetHealth(estimate);
   renderRecommendations(estimate);
+  renderSavingsPlan(estimate);
   regionTag.textContent = region.id;
   noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
 

@@ -995,7 +995,6 @@ select option {
   gap: 3px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-left-width: 3px;
   border-radius: var(--r-sm);
   background: var(--surface-2);
 }
@@ -1012,16 +1011,65 @@ select option {
 }
 
 .recommendation[data-severity="critical"] {
-  border-left-color: var(--over);
+  background: color-mix(in srgb, var(--over) 11%, var(--surface-2));
 }
 .recommendation[data-severity="warning"] {
-  border-left-color: var(--watch);
+  background: color-mix(in srgb, var(--watch) 11%, var(--surface-2));
 }
 .recommendation[data-severity="positive"] {
-  border-left-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 11%, var(--surface-2));
 }
 .recommendation[data-severity="info"] {
-  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+}
+
+/* ---------- Forecast: savings plan ---------- */
+
+.savings-plan {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.savings-plan h4 {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.savings-summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.savings-targets {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.savings-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.savings-target strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Forecast: footer bits ---------- */
