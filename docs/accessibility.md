@@ -18,14 +18,16 @@ implemented and how to re-check it.
   carry a `+`/`-` sign as well as colour.
 - **Progress semantics:** the budget bar is a `role="progressbar"` with
   `aria-valuemin`/`max`/`now` and a human-readable `aria-valuetext`.
-- **Live regions:** the budget message and the comparison summary use
-  `aria-live="polite"`; the share feedback uses `role="status"`.
+- **Live regions:** the budget message, savings target, allocation summary, and
+  comparison summary use `aria-live="polite"`; the share feedback uses
+  `role="status"`.
 - **Chart equivalent:** the SVG donut is `role="img"` with a summarizing label
   and `<title>`, and is paired with a text legend that lists each service, its
   amount, and its share.
 - **Keyboard:** all controls are native buttons, inputs, and selects; the theme
   toggle uses `aria-pressed`; inline scenario rename commits on Enter and cancels
-  on Escape.
+  on Escape; reset exposes an ordinary Undo button rather than a timing-only
+  toast.
 - **Focus:** a visible focus ring (via `:focus-visible`) on all interactive
   elements.
 - **Reduced motion:** `prefers-reduced-motion: reduce` collapses transitions and

@@ -33,6 +33,7 @@ function fullWorkload() {
       s3: { enabled: true, storageClass: 'standard', storageGb: 100, rate: 0.023, requests: 1_000_000, requestRate: 0.0004 },
       rds: { enabled: true, engine: 'postgres', instanceClass: 'db.t3.small', quantity: 1, hours: 730, instanceRate: 0.034, storageGb: 50, storageRate: 0.115 },
       dataTransfer: { enabled: true, outboundGb: 200, rate: 0.09 },
+      additional: { enabled: true, label: 'Monitoring allowance', monthlyCost: 8 },
     },
   });
 }
@@ -47,9 +48,9 @@ describe('complete estimation workflow', () => {
     const lineItemSum = estimate.lineItems.reduce((a, item) => a + item.amount, 0);
     assert.equal(Number(lineItemSum.toFixed(6)), Number(estimate.total.toFixed(6)));
 
-    // five services -> at least seven line items (ec2, ebs, s3 storage+requests, rds instance+storage, transfer)
-    assert.equal(estimate.lineItems.length, 7);
-    assert.equal(countEnabledServices(fullWorkload()), 5);
+    // Six services -> eight line items (EC2, EBS, S3 storage+requests, RDS instance+storage, transfer, allowance).
+    assert.equal(estimate.lineItems.length, 8);
+    assert.equal(countEnabledServices(fullWorkload()), 6);
   });
 
   it('keeps budget metrics internally consistent', () => {
@@ -63,7 +64,7 @@ describe('complete estimation workflow', () => {
   });
 
   it('labels every service and stays safe for unknown ids', () => {
-    for (const id of ['ec2', 'ebs', 's3', 'rds', 'dataTransfer']) {
+    for (const id of ['ec2', 'ebs', 's3', 'rds', 'dataTransfer', 'additional']) {
       assert.equal(typeof serviceLabel(id), 'string');
       assert.ok(serviceLabel(id).length > 0);
     }

@@ -86,18 +86,24 @@ automatically.
 
 1. The user edits a control; `app.js` reads the form into a workload.
 2. `estimateWorkload()` produces the estimate.
-3. `app.js` renders the total, line items, breakdown chart, budget health, and
-   recommendations, and refreshes any active scenario comparison.
+3. `app.js` renders the total, line items, breakdown chart, budget health,
+   recommendations, savings target, and allocation report; it also refreshes
+   any active scenario comparison.
 4. The workload is persisted to local storage for the next visit.
 
 ## Persistence and portability
 
 - **Scenarios** (`scenarios.js`) use a versioned local-storage envelope with
-  per-entry sanitization and migration; corrupt data degrades to an empty list.
+  bounded, de-duplicated entries, per-entry sanitization, and migration;
+  corrupt data degrades to an empty list.
 - **Export/import** (`export.js`) uses a versioned JSON envelope; import accepts
-  an envelope or a bare workload and validates before applying.
+  an envelope or a bare workload and validates type, size, and shape before
+  applying.
 - **Sharing** (`share.js`) encodes the workload as URL-safe base64; decoding is
-  defensive and yields `null` for tampered state.
+  defensive and yields `null` for tampered state. Native sharing falls back to
+  a copyable link when unavailable.
+- **Local workflow state** keeps the estimate name out of share URLs and holds
+  one normalized reset snapshot so the reset action is reversible.
 
 All three funnel back through `normalizeWorkload()`, so no external input can put
 the app into an invalid state.

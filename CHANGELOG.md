@@ -5,6 +5,27 @@ semantic-versioning-style headings.
 
 ## Unreleased
 
+### Added
+
+- Local estimate names for readable exports without exposing labels in share URLs.
+- An optional labelled allowance for AWS services outside the bundled sample
+  models, plus an accessible cost allocation report.
+- Transparent savings targets that quantify the monthly, annual, and daily gap
+  to a configured budget without pretending to predict discounts.
+- Scenario duplication, native sharing with clipboard fallback, and one-step
+  reset undo.
+- GitHub Pages deployment workflow and social/search metadata for the live app.
+
+### Changed
+
+- Scenario storage now normalizes names, preserves uniqueness, and caps saved
+  entries at 50 to remain resilient in browser storage.
+
+### Security
+
+- JSON imports validate file metadata and enforce a 1 MB size limit before
+  reading untrusted content.
+
 ### Fixed
 
 - Centralized finite planning limits for every numeric workload input, including

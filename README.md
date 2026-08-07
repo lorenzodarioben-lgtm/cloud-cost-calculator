@@ -35,14 +35,17 @@ You can also open `index.html` directly, or run a local static server (see
   Asia Pacific (Sydney), and Europe (Ireland).
 - **Budget intelligence:** monthly and annualized totals, budget-used percent,
   remaining or overage, and healthy / watch / risk / over classification with an
-  accessible progress bar and a text status label.
+  accessible progress bar, a text status label, and a transparent savings target
+  when the estimate is over budget.
 - **Deterministic recommendations** based on the largest cost drivers.
+- **Cost allocation report** with ranked service shares and cumulative spend.
 - **Complete workload presets** (development, portfolio, production, data-heavy).
-- **Named scenarios** saved to local storage, with load, rename, and delete.
+- **Named scenarios** saved to local storage, with load, duplicate, rename, and delete.
 - **Scenario comparison** with per-service and total monthly/annual deltas.
 - **Accessible cost breakdown** donut chart with a text legend equivalent.
-- **Export / import / share:** JSON export and import, CSV export, and a
-  shareable URL that encodes the workload.
+- **Export / import / share:** named JSON/CSV downloads, guarded JSON import,
+  native sharing where supported, and a shareable URL that encodes the workload.
+- **Reversible reset:** restore the previous workload after resetting defaults.
 - **Light, dark, and system themes** with a persisted preference.
 
 ## Supported service models
@@ -82,12 +85,16 @@ src/
   validation.js       numeric coercion / clamping primitives
   pricing.js          region-aware sample pricing catalogue
   calculator.js       estimateWorkload() + formatting + budget classification
+  allocation.js       ranked service cost shares + cumulative allocation
+  savings.js          measured budget-gap and reduction-target planning
   recommendations.js  deterministic, estimate-driven advice
   charts.js           accessible SVG donut + legend
   scenarios.js        versioned local-storage scenario store
   compare.js          pure scenario diff
   export.js           JSON/CSV serialization + import validation
   share.js            URL-safe workload encode/decode
+  estimate-name.js    local-only display/download name normalization
+  undo.js             one-step normalized workload snapshot
   theme.js            light/dark/system preference
   styles.css          token-based design system (light + dark)
 ```
@@ -202,8 +209,9 @@ cloud-cost-calculator/
   form options.
 - **Accessibility:** WCAG-minded landmarks, focus states, non-colour status
   signalling, and reduced-motion support.
-- **Testing:** 120+ Node tests covering calculations, edge cases, storage,
-  comparison, serialization, sharing, and a full end-to-end workflow.
+- **Testing:** 145+ Node tests covering calculations, edge cases, storage,
+  scenario branching, allocation, savings planning, serialization, sharing,
+  and a full end-to-end workflow.
 - **FinOps awareness:** budget health, cost-driver analysis, and scenario
   comparison framed the way a cloud engineer reasons about spend.
 

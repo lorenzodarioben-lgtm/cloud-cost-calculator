@@ -7,6 +7,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] The page loads with no console errors and no failed local assets.
 - [ ] The default estimate shows `$9.99/month` and a "Healthy" budget status.
 - [ ] Region, instance, volume, and S3/RDS class selects are populated.
+- [ ] Estimate name persists locally, creates readable export names, and does
+  not appear in the copied share URL.
 
 ## Services
 
@@ -34,11 +36,15 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] A budget below the estimate shows "Over budget" and an overage amount.
 - [ ] A zero budget shows "No budget set" and `n/a` for percent/remaining.
 - [ ] Recommendations name the largest cost driver and read sensibly.
+- [ ] An over-budget estimate shows exact monthly, annual, and daily savings
+  targets; an under-budget estimate reports headroom instead.
 
 ## Cost breakdown
 
 - [ ] The donut and legend show each enabled service's share and amount.
 - [ ] Zeroing all services shows the breakdown empty state.
+- [ ] The allocation report ranks active services, calculates shares correctly,
+  and stacks into readable rows on a narrow screen.
 
 ## Scenarios
 
@@ -46,6 +52,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] Load restores a saved workload; Duplicate creates a separately named copy;
   Rename and Delete work.
 - [ ] Reloading the page does not break the calculator with saved state present.
+- [ ] More than 50 saved scenarios keeps the newest 50; duplicate/invalid stored
+  names do not break scenario controls.
 
 ## Comparison
 
@@ -58,10 +66,15 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] Export JSON and Export CSV download files with readable names.
 - [ ] Importing an exported JSON file restores the workload.
 - [ ] Importing malformed JSON shows an error, not a crash.
+- [ ] Importing a non-JSON or file larger than 1 MB shows a clear error before
+  the file is read.
 - [ ] Copy share link produces a URL; opening it loads that workload.
+- [ ] Share estimate opens the native share sheet when supported and otherwise
+  falls back to copying a link.
 - [ ] A malformed `?s=` link falls back to the saved estimate with a notice.
 - [ ] An imported or shared workload with unknown region/service option ids
   falls back to supported form selections without breaking the UI.
+- [ ] Reset defaults exposes Undo reset and restores the exact prior workload.
 
 ## Theme and reduced motion
 
