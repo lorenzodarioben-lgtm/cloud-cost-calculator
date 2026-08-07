@@ -167,6 +167,20 @@ export const SERVICE_DEFINITIONS = [
       ];
     },
   },
+  {
+    id: 'additional',
+    label: 'Other AWS services',
+    estimate(service) {
+      const amount = clampRange(service.monthlyCost, 0, LIMITS.additionalMonthlyCost);
+      return [
+        {
+          label: service.label || 'Other AWS services',
+          detail: 'Manually entered monthly allowance',
+          amount,
+        },
+      ];
+    },
+  },
 ];
 
 const SERVICE_LABELS = Object.freeze(

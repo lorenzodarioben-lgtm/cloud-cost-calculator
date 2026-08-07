@@ -41,6 +41,7 @@ export const LIMITS = Object.freeze({
   rdsStorageRate: 10,
   dataTransferGb: 1_000_000,
   dataTransferRate: 10,
+  additionalMonthlyCost: 1_000_000,
 });
 
 const RDS_ENGINE_IDS = new Set(['postgres', 'mysql', 'mariadb', 'sqlserver', 'oracle']);
@@ -92,6 +93,11 @@ export function createDefaultWorkload() {
         outboundGb: 100,
         rate: getScalarRate(DEFAULT_REGION, 'dataTransferOutGb'),
       },
+      additional: {
+        enabled: false,
+        label: 'Other AWS services',
+        monthlyCost: 0,
+      },
     },
   };
 }
@@ -117,6 +123,7 @@ export function normalizeWorkload(raw) {
       s3: normalizeS3(services.s3, defaults.services.s3, region),
       rds: normalizeRds(services.rds, defaults.services.rds, region),
       dataTransfer: normalizeDataTransfer(services.dataTransfer, defaults.services.dataTransfer),
+      additional: normalizeAdditional(services.additional, defaults.services.additional),
     },
   };
 }
@@ -185,6 +192,16 @@ function normalizeDataTransfer(raw, fallback) {
     enabled: resolveEnabled(source.enabled, fallback.enabled),
     outboundGb: clampRange(source.outboundGb, 0, LIMITS.dataTransferGb, 0),
     rate: clampRange(source.rate, 0, LIMITS.dataTransferRate, 0),
+  };
+}
+
+function normalizeAdditional(raw, fallback) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const label = typeof source.label === 'string' ? source.label.trim().slice(0, 60) : '';
+  return {
+    enabled: resolveEnabled(source.enabled, fallback.enabled),
+    label: label || fallback.label,
+    monthlyCost: clampRange(source.monthlyCost, 0, LIMITS.additionalMonthlyCost, 0),
   };
 }
 

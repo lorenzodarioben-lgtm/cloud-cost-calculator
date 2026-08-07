@@ -355,6 +355,52 @@
               </div>
             </div>
 
+            <div class="form-section" data-service-section="additional">
+              <div class="section-heading">
+                <span class="section-number">06</span>
+                <div>
+                  <h4>Other AWS services</h4>
+                  <p>Optional monthly allowance for services outside this sample model.</p>
+                </div>
+                <label class="service-toggle">
+                  <input type="checkbox" id="additional-enabled" name="additional-enabled" />
+                  <span>Include</span>
+                </label>
+              </div>
+
+              <div class="field-grid" data-service-fields="additional">
+                <div class="field">
+                  <label for="additional-label">Allowance label</label>
+                  <input
+                    id="additional-label"
+                    name="additional-label"
+                    type="text"
+                    maxlength="60"
+                    autocomplete="off"
+                    placeholder="CloudWatch, support, backups"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="additional-cost">Monthly allowance (USD)</label>
+                  <input
+                    id="additional-cost"
+                    name="additional-cost"
+                    type="number"
+                    min="0"
+                    max="1000000"
+                    step="0.01"
+                    inputmode="decimal"
+                  />
+                </div>
+
+                <p class="field-hint field-full">
+                  Use this for services the workbench does not model. Add a transparent allowance
+                  rather than treating this simplified estimate as a complete bill.
+                </p>
+              </div>
+            </div>
+
             <div class="form-section budget-section">
               <div class="section-heading">
                 <span class="section-number section-number--budget">$</span>

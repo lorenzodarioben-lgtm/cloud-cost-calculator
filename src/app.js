@@ -66,6 +66,9 @@ const rdsStorageRateInput = document.querySelector('#rds-storage-rate');
 const dtEnabledInput = document.querySelector('#dataTransfer-enabled');
 const dtGbInput = document.querySelector('#dt-gb');
 const dtRateInput = document.querySelector('#dt-rate');
+const additionalEnabledInput = document.querySelector('#additional-enabled');
+const additionalLabelInput = document.querySelector('#additional-label');
+const additionalCostInput = document.querySelector('#additional-cost');
 const budgetInput = document.querySelector('#budget');
 const budgetMessage = document.querySelector('[data-budget-message]');
 const resultCard = document.querySelector('[data-result-card]');
@@ -135,11 +138,12 @@ const NUMERIC_INPUT_LIMITS = new Map([
   [rdsStorageRateInput, LIMITS.rdsStorageRate],
   [dtGbInput, LIMITS.dataTransferGb],
   [dtRateInput, LIMITS.dataTransferRate],
+  [additionalCostInput, LIMITS.additionalMonthlyCost],
   [budgetInput, LIMITS.budget],
 ]);
 
 /** Optional services that can be toggled on/off from their section header. */
-const OPTIONAL_SERVICES = ['ebs', 's3', 'rds', 'dataTransfer'];
+const OPTIONAL_SERVICES = ['ebs', 's3', 'rds', 'dataTransfer', 'additional'];
 
 /** Visually and functionally disable a service section when it is switched off. */
 function reflectServiceEnabled(serviceId, enabled) {
@@ -296,6 +300,11 @@ function readWorkload() {
         outboundGb: dtGbInput.value,
         rate: dtRateInput.value,
       },
+      additional: {
+        enabled: additionalEnabledInput.checked,
+        label: additionalLabelInput.value,
+        monthlyCost: additionalCostInput.value,
+      },
     },
   });
 }
@@ -330,6 +339,9 @@ function writeWorkload(workload) {
   dtEnabledInput.checked = normalized.services.dataTransfer.enabled;
   dtGbInput.value = normalized.services.dataTransfer.outboundGb;
   dtRateInput.value = normalized.services.dataTransfer.rate;
+  additionalEnabledInput.checked = normalized.services.additional.enabled;
+  additionalLabelInput.value = normalized.services.additional.label;
+  additionalCostInput.value = normalized.services.additional.monthlyCost;
   budgetInput.value = normalized.budget;
 
   OPTIONAL_SERVICES.forEach((serviceId) => {
