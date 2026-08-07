@@ -1241,20 +1241,31 @@ button.danger:hover {
   line-height: 1.55;
 }
 
-.compare-table {
+.allocation-summary {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.compare-table,
+.allocation-table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
 .compare-table th,
-.compare-table td {
+.compare-table td,
+.allocation-table th,
+.allocation-table td {
   padding: 10px 12px;
   text-align: right;
   border-bottom: 1px solid var(--border);
 }
 
-.compare-table thead th {
+.compare-table thead th,
+.allocation-table thead th {
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 800;
@@ -1264,7 +1275,10 @@ button.danger:hover {
 
 .compare-table th:first-child,
 .compare-table td:first-child,
-.compare-table .compare-service {
+.compare-table .compare-service,
+.allocation-table th:first-child,
+.allocation-table td:first-child,
+.allocation-table .allocation-service {
   text-align: left;
 }
 
@@ -1385,15 +1399,23 @@ button.danger:hover {
   .compare-table tfoot,
   .compare-table tr,
   .compare-table th,
-  .compare-table td {
+  .compare-table td,
+  .allocation-table,
+  .allocation-table thead,
+  .allocation-table tbody,
+  .allocation-table tr,
+  .allocation-table th,
+  .allocation-table td {
     display: block;
   }
 
-  .compare-table thead {
+  .compare-table thead,
+  .allocation-table thead {
     display: none;
   }
 
-  .compare-table tr {
+  .compare-table tr,
+  .allocation-table tr {
     margin-bottom: 10px;
     padding: 10px 12px;
     border: 1px solid var(--border);
@@ -1401,7 +1423,9 @@ button.danger:hover {
   }
 
   .compare-table th,
-  .compare-table td {
+  .compare-table td,
+  .allocation-table th,
+  .allocation-table td {
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -1411,11 +1435,13 @@ button.danger:hover {
   }
 
   .compare-table td.compare-service,
-  .compare-table tfoot th {
+  .compare-table tfoot th,
+  .allocation-table td.allocation-service {
     font-weight: 800;
   }
 
-  .compare-table td::before {
+  .compare-table td::before,
+  .allocation-table td::before {
     content: attr(data-label);
     color: var(--muted);
     font-weight: 650;

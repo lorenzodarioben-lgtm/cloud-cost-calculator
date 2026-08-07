@@ -564,6 +564,34 @@
             </div>
           </section>
 
+          <section class="card panel allocation-panel" aria-labelledby="allocation-title">
+            <div class="panel-head">
+              <div>
+                <p class="section-kicker">Allocation</p>
+                <h3 id="allocation-title">Cost allocation report</h3>
+              </div>
+            </div>
+
+            <p class="allocation-summary" data-allocation-summary aria-live="polite"></p>
+            <p class="compare-empty" data-allocation-empty hidden>
+              Enable a service with usage to see its share of the monthly estimate.
+            </p>
+            <div data-allocation-body>
+              <table class="allocation-table">
+                <caption class="sr-only">Monthly cost allocation by service</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Service</th>
+                    <th scope="col">Monthly</th>
+                    <th scope="col">Share</th>
+                    <th scope="col">Cumulative</th>
+                  </tr>
+                </thead>
+                <tbody data-allocation-rows></tbody>
+              </table>
+            </div>
+          </section>
+
           <section class="card panel share-panel" aria-labelledby="share-title">
             <div class="panel-head">
               <div>

@@ -28,6 +28,7 @@ import { buildShareUrl, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
 import { allocateSavingsTarget, buildSavingsPlan } from './savings.js';
+import { allocationSummary, buildAllocationRows } from './allocation.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -86,6 +87,10 @@ const remainingOutput = document.querySelector('[data-remaining]');
 const recommendationList = document.querySelector('[data-recommendations]');
 const savingsSummary = document.querySelector('[data-savings-summary]');
 const savingsTargets = document.querySelector('[data-savings-targets]');
+const allocationSummaryOutput = document.querySelector('[data-allocation-summary]');
+const allocationEmpty = document.querySelector('[data-allocation-empty]');
+const allocationBody = document.querySelector('[data-allocation-body]');
+const allocationRows = document.querySelector('[data-allocation-rows]');
 const breakdownBody = document.querySelector('[data-breakdown-body]');
 const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
 const breakdownChart = document.querySelector('[data-breakdown-chart]');
@@ -460,6 +465,32 @@ function renderBreakdown(estimate) {
   createLegendItems(estimate).forEach((item) => breakdownLegend.append(item));
 }
 
+function renderAllocation(estimate) {
+  const rows = buildAllocationRows(estimate);
+  const summary = allocationSummary(estimate);
+  allocationRows.replaceChildren();
+  allocationEmpty.hidden = rows.length > 0;
+  allocationBody.hidden = rows.length === 0;
+
+  if (summary.largest) {
+    allocationSummaryOutput.textContent = `${summary.largest.label} is the largest driver at ${formatUsd(summary.largest.amount)}/mo (${formatPercent(summary.largest.share * 100)} of the estimate).`;
+  } else {
+    allocationSummaryOutput.textContent = 'Enable a service with usage to allocate monthly cost.';
+    return;
+  }
+
+  rows.forEach((row) => {
+    const tr = document.createElement('tr');
+    tr.append(
+      cell(row.label, 'allocation-service'),
+      cell(formatUsd(row.amount), 'num', 'Monthly'),
+      cell(formatPercent(row.share * 100), 'num', 'Share'),
+      cell(formatPercent(row.cumulativeShare * 100), 'num', 'Cumulative'),
+    );
+    allocationRows.append(tr);
+  });
+}
+
 function render() {
   clearPresetSelection();
   const workload = readWorkload();
@@ -473,6 +504,7 @@ function render() {
   renderBudgetHealth(estimate);
   renderRecommendations(estimate);
   renderSavingsPlan(estimate);
+  renderAllocation(estimate);
   regionTag.textContent = region.id;
   noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
 
