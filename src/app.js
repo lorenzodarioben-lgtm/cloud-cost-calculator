@@ -30,6 +30,7 @@ import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js
 import { normalizeEstimateName } from './estimate-name.js';
 import { allocateSavingsTarget, buildSavingsPlan } from './savings.js';
 import { allocationSummary, buildAllocationRows } from './allocation.js';
+import { captureWorkloadSnapshot } from './undo.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -101,6 +102,7 @@ const regionTag = document.querySelector('[data-region-tag]');
 const presetButtons = document.querySelectorAll('[data-hours-preset]');
 const presetBar = document.querySelector('[data-preset-buttons]');
 const resetButton = document.querySelector('[data-reset]');
+const undoResetButton = document.querySelector('[data-undo-reset]');
 const scenarioForm = document.querySelector('[data-scenario-form]');
 const scenarioNameInput = document.querySelector('#scenario-name');
 const scenarioList = document.querySelector('[data-scenario-list]');
@@ -123,6 +125,7 @@ const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 const scenarioStorage = resolveStorage();
 let editingScenarioId = null;
+let resetSnapshot = null;
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -220,6 +223,7 @@ function populatePresets() {
 }
 
 function applyPreset(presetId, button) {
+  clearResetUndo();
   writeWorkload(presetWorkload(presetId, currentRegion()));
   render();
   button.setAttribute('aria-pressed', 'true');
@@ -247,6 +251,11 @@ function saveWorkload(workload) {
   } catch {
     /* storage may be unavailable (private mode); estimates still work in-memory */
   }
+}
+
+function clearResetUndo() {
+  resetSnapshot = null;
+  undoResetButton.hidden = true;
 }
 
 function loadEstimateName() {
@@ -604,6 +613,7 @@ function buildScenarioRow(scenario) {
   const rename = actionButton('Rename', 'data-rename');
   const remove = actionButton('Delete', 'data-delete', 'danger');
   load.addEventListener('click', () => {
+    clearResetUndo();
     writeWorkload(scenario.workload);
     render();
   });
@@ -800,6 +810,7 @@ async function importJsonFile(file) {
       return;
     }
     writeWorkload(result.workload);
+    clearResetUndo();
     render();
     setShareFeedback(
       result.name ? `Imported “${result.name}”.` : 'Imported estimate.',
@@ -920,6 +931,7 @@ form.addEventListener('input', (event) => {
     saveEstimateName(estimateNameInput.value);
     return;
   }
+  clearResetUndo();
   render();
 
   if (
@@ -937,6 +949,7 @@ form.addEventListener('input', (event) => {
 });
 
 regionSelect.addEventListener('change', () => {
+  clearResetUndo();
   const region = currentRegion();
   populateServiceOptions(instanceSelect, getServiceOptions(region, 'ec2'));
   populateServiceOptions(storageSelect, getServiceOptions(region, 'ebs'));
@@ -953,21 +966,25 @@ regionSelect.addEventListener('change', () => {
 });
 
 instanceSelect.addEventListener('change', () => {
+  clearResetUndo();
   syncRate(ec2RateInput, 'ec2', instanceSelect.value);
   render();
 });
 
 storageSelect.addEventListener('change', () => {
+  clearResetUndo();
   syncRate(storageRateInput, 'ebs', storageSelect.value);
   render();
 });
 
 s3ClassSelect.addEventListener('change', () => {
+  clearResetUndo();
   syncRate(s3RateInput, 's3', s3ClassSelect.value);
   render();
 });
 
 rdsClassSelect.addEventListener('change', () => {
+  clearResetUndo();
   syncRate(rdsRateInput, 'rds', rdsClassSelect.value);
   render();
 });
@@ -975,6 +992,7 @@ rdsClassSelect.addEventListener('change', () => {
 OPTIONAL_SERVICES.forEach((serviceId) => {
   const toggle = document.querySelector(`#${serviceId}-enabled`);
   toggle?.addEventListener('change', () => {
+    clearResetUndo();
     reflectServiceEnabled(serviceId, toggle.checked);
     render();
   });
@@ -982,17 +1000,29 @@ OPTIONAL_SERVICES.forEach((serviceId) => {
 
 presetButtons.forEach((button) => {
   button.addEventListener('click', () => {
+    clearResetUndo();
     ec2HoursInput.value = button.dataset.hoursPreset;
     render();
   });
 });
 
 resetButton.addEventListener('click', () => {
+  resetSnapshot = captureWorkloadSnapshot(readWorkload());
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     /* ignore storage errors */
   }
   writeWorkload(createDefaultWorkload());
+  render();
+  undoResetButton.hidden = false;
+});
+
+undoResetButton.addEventListener('click', () => {
+  if (!resetSnapshot) {
+    return;
+  }
+  writeWorkload(resetSnapshot);
+  clearResetUndo();
   render();
 });
