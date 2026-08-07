@@ -17,6 +17,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] Enabling S3 adds storage and request line items.
 - [ ] Enabling RDS adds instance and storage line items.
 - [ ] Enabling data transfer adds an outbound line item.
+- [ ] Enabling Other AWS services adds the labelled monthly allowance, and its
+  label is shown in the forecast.
 - [ ] Disabling a service dims it, disables its inputs, and removes it from the total.
 
 ## Region and presets

@@ -30,6 +30,7 @@ You can also open `index.html` directly, or run a local static server (see
   - S3 object storage (storage class, GB, request volume, editable rates)
   - RDS database (engine profile, instance class, quantity, hours, storage)
   - Outbound data transfer (GB, editable per-GB rate)
+  - Other AWS services allowance (labelled monthly amount for unmodelled costs)
 - **Region-aware sample pricing** for US East (N. Virginia), US West (Oregon),
   Asia Pacific (Sydney), and Europe (Ireland).
 - **Budget intelligence:** monthly and annualized totals, budget-used percent,
@@ -166,6 +167,8 @@ toggle, a progress bar with `aria-valuenow`/`aria-valuetext`, text status labels
   rather than tiered; free tier, taxes, and commitment discounts are not modelled.
 - Per-region rates are the us-east-1 reference scaled by a transparent factor,
   not independently sourced per region.
+- The optional other-services allowance is a manual planning placeholder, not a
+  rate catalogue or a quote for unmodelled AWS products.
 
 ## Project structure
 

@@ -45,6 +45,7 @@ AWS service limits.
 | RDS instances / monthly runtime / instance rate | 100 / 744 hours / $10 |
 | RDS storage / storage rate | 16,384 GB / $10 |
 | Outbound data transfer / rate | 1,000,000 GB / $10 |
+| Other AWS services allowance | $1,000,000 / month |
 
 ## Reference rates (us-east-1, factor 1.0)
 
@@ -111,9 +112,19 @@ A flat sample rate of `0.09` USD/GB for internet egress. Cost model:
 `outbound GB × per-GB rate`. Real AWS transfer pricing is tiered and depends on
 destination and service; inbound and in-region transfer are excluded.
 
+### Other AWS services allowance
+
+The optional **Other AWS services** section accepts a label and a manually
+entered monthly amount. Its cost model is simply `monthly allowance`. It exists
+to make an incomplete model visible: use it for a researched placeholder such
+as monitoring, backups, NAT gateways, support, or another service not otherwise
+represented in the planner. It is not a generated rate and must not be treated
+as an AWS quote.
+
 ## What is intentionally excluded
 
 Free-tier credits, taxes, Savings Plans / Reserved Instance discounts, load
 balancers, NAT gateways, CloudWatch monitoring, support plans, and any service
-not listed above. This tool estimates a simplified subset to build intuition,
+not listed above. The optional manual allowance can make a specific omission
+visible, but this tool still estimates a simplified subset to build intuition,
 not to reproduce an AWS invoice.

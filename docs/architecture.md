@@ -45,6 +45,7 @@ set of service configurations.
     s3:           { enabled, storageClass, storageGb, rate, requests, requestRate },
     rds:          { enabled, engine, instanceClass, quantity, hours, instanceRate, storageGb, storageRate },
     dataTransfer: { enabled, outboundGb, rate },
+    additional:   { enabled, label, monthlyCost },
   }
 }
 ```
