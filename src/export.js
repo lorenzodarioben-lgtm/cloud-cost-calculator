@@ -116,6 +116,10 @@ export function buildFilename(base, extension) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 40) || 'estimate';
+  const safeExtension = String(extension ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 10) || 'txt';
   const date = new Date().toISOString().slice(0, 10);
-  return `cloud-cost-${slug}-${date}.${extension}`;
+  return `cloud-cost-${slug}-${date}.${safeExtension}`;
 }

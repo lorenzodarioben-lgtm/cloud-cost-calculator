@@ -111,4 +111,10 @@ describe('buildFilename', () => {
   it('falls back to a default base when empty', () => {
     assert.match(buildFilename('', 'csv'), /^cloud-cost-estimate-\d{4}-\d{2}-\d{2}\.csv$/);
   });
+
+  it('sanitizes a caller-provided extension', () => {
+    const filename = buildFilename('Estimate', '../JSON?download=true');
+    assert.match(filename, /^cloud-cost-estimate-\d{4}-\d{2}-\d{2}\.jsondownlo$/);
+    assert.doesNotMatch(filename, /[/?\\]/);
+  });
 });
