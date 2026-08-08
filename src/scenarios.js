@@ -182,6 +182,25 @@ export function deleteScenario(storage, id) {
   return store.scenarios;
 }
 
+/** Restore one previously deleted scenario without overwriting a newer conflict. */
+export function restoreScenario(storage, candidate) {
+  const scenario = sanitizeScenario(candidate);
+  if (!scenario) {
+    return loadScenarios(storage);
+  }
+  const store = readStore(storage);
+  const hasConflict = store.scenarios.some(
+    (entry) => entry.id === scenario.id || entry.name.toLowerCase() === scenario.name.toLowerCase(),
+  );
+  if (hasConflict) {
+    return store.scenarios;
+  }
+  store.scenarios.unshift(scenario);
+  store.scenarios = store.scenarios.slice(0, SCENARIO_STORE_MAX);
+  writeStore(storage, store);
+  return store.scenarios;
+}
+
 /** Rename a scenario by id. Empty names are ignored. Returns the updated list. */
 export function renameScenario(storage, id, name) {
   const cleanName = normalizeScenarioName(name);

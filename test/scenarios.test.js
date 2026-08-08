@@ -10,6 +10,7 @@ import {
   loadScenarios,
   readStore,
   renameScenario,
+  restoreScenario,
   saveScenario,
 } from '../src/scenarios.js';
 import { createDefaultWorkload } from '../src/state.js';
@@ -86,6 +87,18 @@ describe('scenario storage', () => {
     deleteScenario(storage, first.id);
     const remaining = loadScenarios(storage).map((scenario) => scenario.name);
     assert.equal(remaining.includes(first.name), false);
+  });
+
+  it('restores a deleted scenario without clobbering a conflicting save', () => {
+    saveScenario(storage, 'Baseline', createDefaultWorkload());
+    const [deleted] = loadScenarios(storage);
+    deleteScenario(storage, deleted.id);
+    restoreScenario(storage, deleted);
+
+    assert.deepEqual(loadScenarios(storage).map((scenario) => scenario.name), ['Baseline']);
+
+    saveScenario(storage, 'Baseline', createDefaultWorkload());
+    assert.equal(restoreScenario(storage, deleted).length, 1);
   });
 
   it('renames by id and ignores empty names', () => {
