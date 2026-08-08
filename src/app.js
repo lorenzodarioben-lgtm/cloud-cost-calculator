@@ -961,6 +961,15 @@ exportJsonButton.addEventListener('click', exportJson);
 exportCsvButton.addEventListener('click', exportCsv);
 copyLinkButton.addEventListener('click', copyShareLink);
 nativeShareButton.addEventListener('click', shareEstimate);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {
+      /* Offline support is optional when the app is opened directly from disk. */
+    });
+  });
+}
+
 importInput.addEventListener('change', () => {
   importJsonFile(importInput.files[0]);
   importInput.value = '';

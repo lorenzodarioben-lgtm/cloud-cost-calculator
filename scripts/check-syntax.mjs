@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 
 const roots = ['src', 'test', 'scripts'];
 const files = [];
+const rootFiles = ['sw.js'];
 
 function walk(directory) {
   for (const entry of readdirSync(directory)) {
@@ -17,6 +18,7 @@ function walk(directory) {
 }
 
 roots.forEach(walk);
+files.push(...rootFiles);
 
 for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', file], { stdio: 'inherit' });
