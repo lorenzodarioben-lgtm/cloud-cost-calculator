@@ -39,11 +39,15 @@ export function decodeState(token) {
   }
 }
 
-/** Build a shareable absolute URL for a workload. */
+/** Build a shareable absolute URL for a workload, or null for an invalid base URL. */
 export function buildShareUrl(workload, baseUrl) {
-  const url = new URL(baseUrl);
-  url.searchParams.set(SHARE_PARAM, encodeState(workload));
-  return url.toString();
+  try {
+    const url = new URL(baseUrl);
+    url.searchParams.set(SHARE_PARAM, encodeState(workload));
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 /** Extract a workload from a query string (e.g. location.search), or null. */

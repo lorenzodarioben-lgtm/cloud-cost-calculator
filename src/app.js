@@ -823,6 +823,10 @@ async function importJsonFile(file) {
 
 async function copyShareLink() {
   const url = buildShareUrl(readWorkload(), window.location.origin + window.location.pathname);
+  if (!url) {
+    setShareFeedback('Could not create a share link for this location.', 'error');
+    return;
+  }
   try {
     await navigator.clipboard.writeText(url);
     setShareFeedback('Share link copied to clipboard.', 'success');
@@ -840,6 +844,10 @@ async function shareEstimate() {
 
   const name = normalizeEstimateName(estimateNameInput.value);
   const url = buildShareUrl(readWorkload(), window.location.origin + window.location.pathname);
+  if (!url) {
+    setShareFeedback('Could not create a share link for this location.', 'error');
+    return;
+  }
   try {
     await navigator.share({
       title: name,

@@ -48,6 +48,10 @@ describe('share state', () => {
     assert.equal(parseShareParam(search).budget, 77);
   });
 
+  it('returns null instead of throwing for an invalid base URL', () => {
+    assert.equal(buildShareUrl(createDefaultWorkload(), 'not a URL'), null);
+  });
+
   it('reports no workload for a query without the share param', () => {
     assert.equal(parseShareParam('?foo=bar'), null);
     assert.equal(hasShareParam('?foo=bar'), false);
