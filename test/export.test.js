@@ -36,6 +36,18 @@ describe('JSON export/import', () => {
     assert.equal(result.workload.services.ebs.enabled, true);
   });
 
+  it('rejects incompatible versioned export envelopes', () => {
+    const workload = createDefaultWorkload();
+    const future = parseImport(
+      JSON.stringify({ app: 'cloud-cost-calculator', version: 999, workload }),
+    );
+    const otherApp = parseImport(JSON.stringify({ app: 'some-other-app', version: 1, workload }));
+
+    assert.equal(future.ok, false);
+    assert.match(future.error, /unsupported/i);
+    assert.equal(otherApp.ok, false);
+  });
+
   it('rejects invalid JSON and non-workload objects', () => {
     assert.equal(parseImport('{not json').ok, false);
     assert.equal(parseImport('42').ok, false);

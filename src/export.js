@@ -51,12 +51,18 @@ export function parseImport(text) {
   if (!parsed || typeof parsed !== 'object') {
     return { ok: false, error: 'That file is not a valid estimate.' };
   }
-  const source =
-    parsed.workload && typeof parsed.workload === 'object'
-      ? parsed.workload
-      : parsed.services && typeof parsed.services === 'object'
-        ? parsed
-        : null;
+  const hasEnvelope = Object.prototype.hasOwnProperty.call(parsed, 'workload');
+  if (hasEnvelope && (parsed.app !== APP_ID || parsed.version !== EXPORT_VERSION)) {
+    return {
+      ok: false,
+      error: 'That export uses an unsupported app or version. Import a current Cloud Cost Calculator export or a bare workload.',
+    };
+  }
+  const source = hasEnvelope
+    ? parsed.workload
+    : parsed.services && typeof parsed.services === 'object'
+      ? parsed
+      : null;
   if (!source || typeof source.services !== 'object') {
     return { ok: false, error: 'That file does not contain a workload.' };
   }
