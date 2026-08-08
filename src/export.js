@@ -12,6 +12,10 @@ export const EXPORT_VERSION = 1;
 export const MAX_IMPORT_BYTES = 1_000_000;
 const APP_ID = 'cloud-cost-calculator';
 
+function utf8ByteLength(text) {
+  return new TextEncoder().encode(text).byteLength;
+}
+
 /** Build the export envelope for a workload. */
 export function toExportObject(workload, name) {
   const cleanName = typeof name === 'string' ? name.trim() : '';
@@ -35,7 +39,7 @@ export function toJson(workload, name) {
  * Returns { ok, workload, name } or { ok: false, error }.
  */
 export function parseImport(text) {
-  if (typeof text !== 'string' || text.length > MAX_IMPORT_BYTES) {
+  if (typeof text !== 'string' || utf8ByteLength(text) > MAX_IMPORT_BYTES) {
     return { ok: false, error: 'That import is too large. Use a JSON estimate smaller than 1 MB.' };
   }
   let parsed;

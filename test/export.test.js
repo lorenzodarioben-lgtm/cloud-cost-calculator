@@ -48,6 +48,14 @@ describe('JSON export/import', () => {
     assert.equal(result.ok, false);
     assert.match(result.error, /too large/i);
   });
+
+  it('measures the import limit in UTF-8 bytes rather than JavaScript characters', () => {
+    const oversizedUnicode = '😀'.repeat(Math.floor(MAX_IMPORT_BYTES / 4) + 1);
+    const result = parseImport(oversizedUnicode);
+
+    assert.equal(result.ok, false);
+    assert.match(result.error, /too large/i);
+  });
 });
 
 describe('validateImportFile', () => {
