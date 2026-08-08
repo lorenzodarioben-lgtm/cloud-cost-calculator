@@ -842,10 +842,14 @@ async function importJsonFile(file) {
       return;
     }
     writeWorkload(result.workload);
+    const importedName = result.name ? saveEstimateName(result.name) : null;
+    if (importedName) {
+      estimateNameInput.value = importedName;
+    }
     clearResetUndo();
     render();
     setShareFeedback(
-      result.name ? `Imported “${result.name}”.` : 'Imported estimate.',
+      importedName ? `Imported “${importedName}”.` : 'Imported estimate.',
       'success',
     );
   } catch {
