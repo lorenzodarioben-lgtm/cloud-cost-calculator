@@ -30,6 +30,16 @@ describe('JSON export/import', () => {
     assert.equal(typeof envelope.exportedAt, 'string');
   });
 
+  it('normalizes untrusted export and import names', () => {
+    const oversizedName = `  ${'Long name '.repeat(10)} `;
+    const envelope = toExportObject(createDefaultWorkload(), oversizedName);
+    const imported = parseImport(JSON.stringify({ ...envelope, name: oversizedName }));
+
+    assert.equal(envelope.name.length, 60);
+    assert.equal(imported.name.length, 60);
+    assert.equal(imported.name, envelope.name);
+  });
+
   it('accepts a bare workload (no envelope)', () => {
     const result = parseImport(JSON.stringify(createDefaultWorkload()));
     assert.equal(result.ok, true);

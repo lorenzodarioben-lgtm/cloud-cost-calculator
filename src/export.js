@@ -7,6 +7,7 @@
  */
 
 import { normalizeWorkload } from './state.js';
+import { normalizeEstimateName } from './estimate-name.js';
 
 export const EXPORT_VERSION = 1;
 export const MAX_IMPORT_BYTES = 1_000_000;
@@ -16,9 +17,13 @@ function utf8ByteLength(text) {
   return new TextEncoder().encode(text).byteLength;
 }
 
+function normalizeOptionalName(value) {
+  return typeof value === 'string' && value.trim() ? normalizeEstimateName(value) : undefined;
+}
+
 /** Build the export envelope for a workload. */
 export function toExportObject(workload, name) {
-  const cleanName = typeof name === 'string' ? name.trim() : '';
+  const cleanName = normalizeOptionalName(name);
   return {
     app: APP_ID,
     version: EXPORT_VERSION,
@@ -69,7 +74,7 @@ export function parseImport(text) {
   return {
     ok: true,
     workload: normalizeWorkload(source),
-    name: typeof parsed.name === 'string' ? parsed.name : undefined,
+    name: normalizeOptionalName(parsed.name),
   };
 }
 
