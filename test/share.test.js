@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  MAX_SHARE_TOKEN_LENGTH,
   buildShareUrl,
   canUseWebShare,
   decodeState,
@@ -31,6 +32,10 @@ describe('share state', () => {
     assert.equal(decodeState(null), null);
     // valid base64 that is not JSON
     assert.equal(decodeState('Zm9vYmFy'), null);
+  });
+
+  it('rejects oversized tokens before attempting to decode them', () => {
+    assert.equal(decodeState('a'.repeat(MAX_SHARE_TOKEN_LENGTH + 1)), null);
   });
 
   it('builds and parses a share URL', () => {

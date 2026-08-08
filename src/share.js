@@ -9,6 +9,7 @@
 import { isWorkloadLike, normalizeWorkload } from './state.js';
 
 export const SHARE_PARAM = 's';
+export const MAX_SHARE_TOKEN_LENGTH = 12_000;
 
 function base64UrlEncode(text) {
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -27,7 +28,7 @@ export function encodeState(workload) {
 
 /** Decode a token back into a normalized workload, or null if invalid. */
 export function decodeState(token) {
-  if (typeof token !== 'string' || token === '') {
+  if (typeof token !== 'string' || token === '' || token.length > MAX_SHARE_TOKEN_LENGTH) {
     return null;
   }
   try {
