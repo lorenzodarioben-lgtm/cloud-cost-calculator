@@ -21,6 +21,7 @@ import {
   loadScenarios,
   renameScenario,
   resolveStorage,
+  restoreScenario,
   saveScenario,
 } from './scenarios.js';
 import { compareEstimates } from './compare.js';
@@ -107,6 +108,8 @@ const scenarioForm = document.querySelector('[data-scenario-form]');
 const scenarioNameInput = document.querySelector('#scenario-name');
 const scenarioList = document.querySelector('[data-scenario-list]');
 const scenarioEmpty = document.querySelector('[data-scenario-empty]');
+const scenarioUndoButton = document.querySelector('[data-scenario-undo]');
+const scenarioFeedback = document.querySelector('[data-scenario-feedback]');
 const compareTarget = document.querySelector('[data-compare-target]');
 const compareEmpty = document.querySelector('[data-compare-empty]');
 const compareBody = document.querySelector('[data-compare-body]');
@@ -126,6 +129,7 @@ const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const scenarioStorage = resolveStorage();
 let editingScenarioId = null;
 let resetSnapshot = null;
+let deletedScenario = null;
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -551,6 +555,33 @@ function actionButton(label, dataAttr, className = '') {
   return button;
 }
 
+function setScenarioFeedback(message) {
+  scenarioFeedback.textContent = message;
+}
+
+function markScenarioDeleted(scenario) {
+  deletedScenario = scenario;
+  scenarioUndoButton.hidden = false;
+  setScenarioFeedback(`Deleted “${scenario.name}”.`);
+}
+
+function undoScenarioDelete() {
+  if (!deletedScenario) {
+    return;
+  }
+  const deleted = deletedScenario;
+  const scenarios = restoreScenario(scenarioStorage, deleted);
+  const restored = scenarios.some((scenario) => scenario.id === deleted.id);
+  deletedScenario = null;
+  scenarioUndoButton.hidden = true;
+  setScenarioFeedback(
+    restored
+      ? `Restored “${deleted.name}”.`
+      : `Could not restore “${deleted.name}” because saved scenarios changed.`,
+  );
+  renderScenarios();
+}
+
 function buildScenarioRow(scenario) {
   const li = document.createElement('li');
   li.className = 'scenario';
@@ -626,6 +657,7 @@ function buildScenarioRow(scenario) {
     renderScenarios();
   });
   remove.addEventListener('click', () => {
+    markScenarioDeleted(scenario);
     deleteScenario(scenarioStorage, scenario.id);
     if (editingScenarioId === scenario.id) {
       editingScenarioId = null;
@@ -931,6 +963,8 @@ scenarioForm.addEventListener('submit', (event) => {
   scenarioNameInput.value = '';
   renderScenarios();
 });
+
+scenarioUndoButton.addEventListener('click', undoScenarioDelete);
 
 compareTarget.addEventListener('change', renderComparison);
 
