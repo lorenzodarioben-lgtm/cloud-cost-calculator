@@ -80,6 +80,7 @@ const resultCard = document.querySelector('[data-result-card]');
 const lineItems = document.querySelector('[data-line-items]');
 const totalOutput = document.querySelector('[data-total]');
 const annualOutput = document.querySelector('[data-annual]');
+const estimateUpdate = document.querySelector('[data-estimate-update]');
 const statusBadge = document.querySelector('[data-status-badge]');
 const budgetPercentOutput = document.querySelector('[data-budget-percent]');
 const progressEl = document.querySelector('[data-progress]');
@@ -420,6 +421,15 @@ function renderBudgetHealth(estimate) {
   }
 
   budgetMessage.textContent = getBudgetMessage(estimate);
+}
+
+function announceEstimateUpdate() {
+  const estimate = estimateWorkload(readWorkload());
+  const budgetStatus =
+    estimate.budgetStatus === 'no-budget'
+      ? 'No monthly budget set.'
+      : `${budgetStateLabel(estimate.budgetStatus)} budget status.`;
+  estimateUpdate.textContent = `Updated monthly estimate: ${formatUsd(estimate.total)}. ${budgetStatus}`;
 }
 
 function renderRecommendations(estimate) {
@@ -971,6 +981,12 @@ scenarioForm.addEventListener('submit', (event) => {
 scenarioUndoButton.addEventListener('click', undoScenarioDelete);
 
 compareTarget.addEventListener('change', renderComparison);
+
+form.addEventListener('change', (event) => {
+  if (event.target !== estimateNameInput) {
+    announceEstimateUpdate();
+  }
+});
 
 form.addEventListener('input', (event) => {
   if (event.target === estimateNameInput) {
