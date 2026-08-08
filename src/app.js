@@ -242,7 +242,7 @@ function clearPresetSelection() {
 
 function loadWorkload() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = scenarioStorage.getItem(STORAGE_KEY);
     return raw ? normalizeWorkload(JSON.parse(raw)) : createDefaultWorkload();
   } catch {
     return createDefaultWorkload();
@@ -251,7 +251,7 @@ function loadWorkload() {
 
 function saveWorkload(workload) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(workload));
+    scenarioStorage.setItem(STORAGE_KEY, JSON.stringify(workload));
   } catch {
     /* storage may be unavailable (private mode); estimates still work in-memory */
   }
@@ -264,7 +264,7 @@ function clearResetUndo() {
 
 function loadEstimateName() {
   try {
-    return normalizeEstimateName(localStorage.getItem(ESTIMATE_NAME_STORAGE_KEY));
+    return normalizeEstimateName(scenarioStorage.getItem(ESTIMATE_NAME_STORAGE_KEY));
   } catch {
     return normalizeEstimateName();
   }
@@ -273,7 +273,7 @@ function loadEstimateName() {
 function saveEstimateName(value) {
   const name = normalizeEstimateName(value);
   try {
-    localStorage.setItem(ESTIMATE_NAME_STORAGE_KEY, name);
+    scenarioStorage.setItem(ESTIMATE_NAME_STORAGE_KEY, name);
   } catch {
     /* storage may be unavailable (private mode); the current label still works */
   }
@@ -1051,7 +1051,7 @@ presetButtons.forEach((button) => {
 resetButton.addEventListener('click', () => {
   resetSnapshot = captureWorkloadSnapshot(readWorkload());
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    scenarioStorage.removeItem(STORAGE_KEY);
   } catch {
     /* ignore storage errors */
   }
