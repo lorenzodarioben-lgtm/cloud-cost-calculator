@@ -97,10 +97,14 @@ function csvCell(value) {
 /** CSV of the estimate's per-service line items plus a total row. */
 export function toCsv(estimate) {
   const rows = [['Service', 'Detail', 'Monthly (USD)']];
-  estimate.lineItems.forEach((item) => {
-    rows.push([item.serviceLabel, item.detail, item.amount.toFixed(2)]);
+  const lineItems = Array.isArray(estimate?.lineItems) ? estimate.lineItems : [];
+  lineItems.forEach((item) => {
+    const line = item && typeof item === 'object' ? item : {};
+    const amount = Number.isFinite(line.amount) && line.amount >= 0 ? line.amount : 0;
+    rows.push([line.serviceLabel ?? 'Service', line.detail ?? '', amount.toFixed(2)]);
   });
-  rows.push(['Total', '', estimate.total.toFixed(2)]);
+  const total = Number.isFinite(estimate?.total) && estimate.total >= 0 ? estimate.total : 0;
+  rows.push(['Total', '', total.toFixed(2)]);
   return rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
 

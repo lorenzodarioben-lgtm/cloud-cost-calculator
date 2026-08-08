@@ -91,6 +91,15 @@ describe('CSV export', () => {
     assert.ok(csv.includes(`"'=HYPERLINK(""https://example.com"")"`));
     assert.ok(csv.includes("'+1"));
   });
+
+  it('falls back to safe zero values for malformed estimate data', () => {
+    assert.doesNotThrow(() => toCsv(null));
+    const csv = toCsv({ lineItems: [null, { serviceLabel: 'Odd', amount: 'not-a-number' }], total: -1 });
+
+    assert.ok(csv.includes('Service,,0.00'));
+    assert.ok(csv.includes('Odd,,0.00'));
+    assert.ok(csv.endsWith('Total,,0.00'));
+  });
 });
 
 describe('buildFilename', () => {
