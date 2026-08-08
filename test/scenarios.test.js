@@ -101,6 +101,20 @@ describe('scenario storage', () => {
     assert.equal(restoreScenario(storage, deleted).length, 1);
   });
 
+  it('does not evict an existing scenario when the storage limit was refilled', () => {
+    for (let index = 0; index < SCENARIO_STORE_MAX; index += 1) {
+      saveScenario(storage, `Scenario ${index}`, createDefaultWorkload());
+    }
+    const [deleted] = loadScenarios(storage);
+    deleteScenario(storage, deleted.id);
+    saveScenario(storage, 'Replacement', createDefaultWorkload());
+
+    const scenarios = restoreScenario(storage, deleted);
+    assert.equal(scenarios.length, SCENARIO_STORE_MAX);
+    assert.equal(scenarios.some((scenario) => scenario.id === deleted.id), false);
+    assert.equal(scenarios.some((scenario) => scenario.name === 'Replacement'), true);
+  });
+
   it('renames by id and ignores empty names', () => {
     saveScenario(storage, 'Old', createDefaultWorkload());
     const [scenario] = loadScenarios(storage);

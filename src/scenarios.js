@@ -192,7 +192,7 @@ export function restoreScenario(storage, candidate) {
   const hasConflict = store.scenarios.some(
     (entry) => entry.id === scenario.id || entry.name.toLowerCase() === scenario.name.toLowerCase(),
   );
-  if (hasConflict) {
+  if (hasConflict || store.scenarios.length >= SCENARIO_STORE_MAX) {
     return store.scenarios;
   }
   store.scenarios.unshift(scenario);
