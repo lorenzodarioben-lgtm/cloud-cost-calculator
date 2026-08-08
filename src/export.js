@@ -84,7 +84,13 @@ export function validateImportFile(file) {
 }
 
 function csvCell(value) {
-  const text = String(value);
+  let text = String(value);
+  // Spreadsheet applications may evaluate a cell that begins with one of
+  // these characters as a formula. Prefix it with a literal marker so an
+  // exported user-provided allowance label remains data when opened there.
+  if (/^[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

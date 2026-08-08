@@ -80,6 +80,17 @@ describe('CSV export', () => {
     assert.ok(csv.includes('"Odd, ""svc"""'));
     assert.ok(csv.includes('"a,b"'));
   });
+
+  it('neutralizes spreadsheet formulas in user-provided cells', () => {
+    const estimate = {
+      lineItems: [{ serviceLabel: '=HYPERLINK("https://example.com")', detail: '+1', amount: 1 }],
+      total: 1,
+    };
+
+    const csv = toCsv(estimate);
+    assert.ok(csv.includes(`"'=HYPERLINK(""https://example.com"")"`));
+    assert.ok(csv.includes("'+1"));
+  });
 });
 
 describe('buildFilename', () => {
