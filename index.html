@@ -596,6 +596,10 @@
                 <p class="section-kicker">Scenarios</p>
                 <h3 id="scenarios-title">Saved scenarios</h3>
               </div>
+              <div class="field scenario-filter-field">
+                <label class="sr-only" for="scenario-filter">Filter saved scenarios by decision status</label>
+                <select id="scenario-filter" name="scenario-filter"></select>
+              </div>
             </div>
 
             <form class="scenario-save" data-scenario-form>
@@ -635,6 +639,9 @@
 
             <p class="scenario-empty" data-scenario-empty>
               No saved scenarios yet. Save the current estimate to revisit or compare it later.
+            </p>
+            <p class="scenario-empty" data-scenario-filter-empty hidden>
+              No saved scenarios match this decision status. Choose another status to see the rest.
             </p>
             <ul class="scenario-list" data-scenario-list></ul>
           </section>

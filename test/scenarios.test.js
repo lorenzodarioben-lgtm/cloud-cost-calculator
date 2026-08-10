@@ -8,6 +8,7 @@ import {
   SCENARIO_TAGS,
   deleteScenario,
   duplicateScenario,
+  filterScenarios,
   getScenario,
   loadScenarios,
   readStore,
@@ -41,6 +42,17 @@ describe('scenario storage', () => {
 
   it('exposes a bounded set of decision-ready scenario tags', () => {
     assert.deepEqual(SCENARIO_TAGS, ['untagged', 'baseline', 'proposed', 'experiment', 'approved']);
+  });
+
+  it('filters scenario collections by decision status without hiding unknown views', () => {
+    saveScenario(storage, 'Baseline', createDefaultWorkload(), { tag: 'baseline' });
+    saveScenario(storage, 'Proposal', createDefaultWorkload(), { tag: 'proposed' });
+    saveScenario(storage, 'Untitled', createDefaultWorkload());
+    const scenarios = loadScenarios(storage);
+
+    assert.deepEqual(filterScenarios(scenarios, 'baseline').map((scenario) => scenario.name), ['Baseline']);
+    assert.deepEqual(filterScenarios(scenarios, 'all').map((scenario) => scenario.name), ['Untitled', 'Proposal', 'Baseline']);
+    assert.deepEqual(filterScenarios(scenarios, 'stale-filter').map((scenario) => scenario.name), ['Untitled', 'Proposal', 'Baseline']);
   });
 
   it('saves and reloads a scenario', () => {

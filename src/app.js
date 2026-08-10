@@ -18,6 +18,7 @@ import {
 import {
   deleteScenario,
   duplicateScenario,
+  filterScenarios,
   getScenario,
   loadScenarios,
   renameScenario,
@@ -124,8 +125,10 @@ const scenarioForm = document.querySelector('[data-scenario-form]');
 const scenarioNameInput = document.querySelector('#scenario-name');
 const scenarioTagInput = document.querySelector('#scenario-tag');
 const scenarioDescriptionInput = document.querySelector('#scenario-description');
+const scenarioFilterInput = document.querySelector('#scenario-filter');
 const scenarioList = document.querySelector('[data-scenario-list]');
 const scenarioEmpty = document.querySelector('[data-scenario-empty]');
+const scenarioFilterEmpty = document.querySelector('[data-scenario-filter-empty]');
 const scenarioUndoButton = document.querySelector('[data-scenario-undo]');
 const scenarioFeedback = document.querySelector('[data-scenario-feedback]');
 const compareTarget = document.querySelector('[data-compare-target]');
@@ -281,11 +284,21 @@ function saveWorkload(workload) {
 
 function populateScenarioTags() {
   scenarioTagInput.replaceChildren();
+  scenarioFilterInput.replaceChildren();
+
+  const allOption = document.createElement('option');
+  allOption.value = 'all';
+  allOption.textContent = 'All statuses';
+  scenarioFilterInput.append(allOption);
+
   SCENARIO_TAGS.forEach((tag) => {
     const option = document.createElement('option');
     option.value = tag;
     option.textContent = tag === 'untagged' ? 'No tag' : `${tag[0].toUpperCase()}${tag.slice(1)}`;
     scenarioTagInput.append(option);
+
+    const filterOption = option.cloneNode(true);
+    scenarioFilterInput.append(filterOption);
   });
 }
 
@@ -663,6 +676,10 @@ function actionButton(label, dataAttr, className = '') {
   return button;
 }
 
+function scenarioTagLabel(tag) {
+  return tag === 'untagged' ? 'No tag' : `${tag[0].toUpperCase()}${tag.slice(1)}`;
+}
+
 function setScenarioFeedback(message) {
   scenarioFeedback.textContent = message;
 }
@@ -737,13 +754,25 @@ function buildScenarioRow(scenario) {
 
   const main = document.createElement('div');
   main.className = 'scenario-main';
+  const heading = document.createElement('div');
+  heading.className = 'scenario-heading';
   const name = document.createElement('strong');
   name.className = 'scenario-name';
   name.textContent = scenario.name;
+  const tag = document.createElement('span');
+  tag.className = 'scenario-tag';
+  tag.textContent = scenarioTagLabel(scenario.tag);
+  heading.append(name, tag);
   const meta = document.createElement('span');
   meta.className = 'scenario-meta';
   meta.textContent = scenarioMeta(scenario);
-  main.append(name, meta);
+  main.append(heading, meta);
+  if (scenario.description) {
+    const description = document.createElement('p');
+    description.className = 'scenario-description';
+    description.textContent = scenario.description;
+    main.append(description);
+  }
 
   const actions = document.createElement('div');
   actions.className = 'scenario-actions';
@@ -779,11 +808,14 @@ function buildScenarioRow(scenario) {
 }
 
 function renderScenarios() {
-  const scenarios = loadScenarios(scenarioStorage);
-  scenarioEmpty.hidden = scenarios.length > 0;
+  const allScenarios = loadScenarios(scenarioStorage);
+  const scenarios = filterScenarios(allScenarios, scenarioFilterInput.value);
+  scenarioEmpty.hidden = allScenarios.length > 0;
+  scenarioFilterEmpty.hidden = allScenarios.length === 0 || scenarios.length > 0;
+  scenarioList.hidden = scenarios.length === 0;
   scenarioList.replaceChildren();
   scenarios.forEach((scenario) => scenarioList.append(buildScenarioRow(scenario)));
-  populateCompareTargets(scenarios);
+  populateCompareTargets(allScenarios);
   renderComparison();
 }
 
@@ -1100,6 +1132,8 @@ scenarioForm.addEventListener('submit', (event) => {
 });
 
 scenarioUndoButton.addEventListener('click', undoScenarioDelete);
+
+scenarioFilterInput.addEventListener('change', renderScenarios);
 
 compareTarget.addEventListener('change', renderComparison);
 

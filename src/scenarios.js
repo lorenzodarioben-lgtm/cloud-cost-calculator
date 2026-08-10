@@ -127,6 +127,19 @@ export function loadScenarios(storage) {
 }
 
 /**
+ * Return scenarios matching a decision tag. The "all" view and an unknown
+ * filter intentionally fall back to the complete list, so a stale UI value
+ * cannot make saved work appear to vanish.
+ */
+export function filterScenarios(scenarios, tag = 'all') {
+  const list = Array.isArray(scenarios) ? scenarios : [];
+  if (tag === 'all' || !SCENARIO_TAG_SET.has(tag)) {
+    return list;
+  }
+  return list.filter((scenario) => scenario.tag === tag);
+}
+
+/**
  * Upsert a scenario by name (case-insensitive). An optional tag and short
  * description document the decision behind the saved workload. Returns the
  * updated list; an empty name is ignored.

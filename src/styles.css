@@ -1148,6 +1148,10 @@ select option {
   justify-self: start;
 }
 
+.scenario-filter-field {
+  min-width: 164px;
+}
+
 .scenario-feedback-row {
   display: flex;
   align-items: center;
@@ -1202,9 +1206,28 @@ select option {
   min-width: 0;
 }
 
+.scenario-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
 .scenario-name {
   font-size: 0.95rem;
   font-weight: 700;
+}
+
+.scenario-tag {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
 }
 
 .scenario-meta {
@@ -1266,6 +1289,13 @@ button.danger:hover {
   color: var(--text);
   font-weight: 650;
   line-height: 1.55;
+}
+
+.scenario-description {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .allocation-summary {
