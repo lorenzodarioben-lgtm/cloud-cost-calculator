@@ -90,6 +90,7 @@ const lineItems = document.querySelector('[data-line-items]');
 const totalOutput = document.querySelector('[data-total]');
 const annualOutput = document.querySelector('[data-annual]');
 const contingencySummary = document.querySelector('[data-contingency-summary]');
+const reportContext = document.querySelector('[data-report-context]');
 const estimateUpdate = document.querySelector('[data-estimate-update]');
 const statusBadge = document.querySelector('[data-status-badge]');
 const budgetPercentOutput = document.querySelector('[data-budget-percent]');
@@ -142,6 +143,7 @@ const compareOtherLabel = document.querySelector('[data-compare-other-label]');
 const exportJsonButton = document.querySelector('[data-export-json]');
 const exportCsvButton = document.querySelector('[data-export-csv]');
 const exportForecastCsvButton = document.querySelector('[data-export-forecast-csv]');
+const printReportButton = document.querySelector('[data-print-report]');
 const copyLinkButton = document.querySelector('[data-copy-link]');
 const nativeShareButton = document.querySelector('[data-share-native]');
 const importInput = document.querySelector('[data-import]');
@@ -484,6 +486,26 @@ function renderBudgetHealth(estimate) {
   budgetMessage.textContent = getBudgetMessage(estimate);
 }
 
+function renderReportContext(metadata) {
+  const context = [
+    ['Owner', metadata.owner],
+    ['Cost center', metadata.costCenter],
+    ['Review note', metadata.notes],
+  ].filter(([, value]) => value);
+
+  reportContext.hidden = context.length === 0;
+  reportContext.replaceChildren();
+  context.forEach(([label, value]) => {
+    const item = document.createElement('div');
+    const term = document.createElement('dt');
+    term.textContent = label;
+    const detail = document.createElement('dd');
+    detail.textContent = value;
+    item.append(term, detail);
+    reportContext.append(item);
+  });
+}
+
 function announceEstimateUpdate() {
   const estimate = estimateWorkload(readWorkload());
   const budgetStatus =
@@ -635,6 +657,7 @@ function render() {
   contingencySummary.textContent = estimate.contingencyAmount > 0
     ? `Includes a ${formatPercent(estimate.contingencyPercent)} contingency reserve (${formatUsd(estimate.contingencyAmount)}/mo) on top of ${formatUsd(estimate.baseTotal)} in modeled costs.`
     : '';
+  renderReportContext(workload.metadata);
   resultCard.dataset.status = estimate.budgetStatus;
   renderBreakdown(estimate);
   renderBudgetHealth(estimate);
@@ -1034,6 +1057,10 @@ async function copyShareLink() {
   }
 }
 
+function printReport() {
+  window.print();
+}
+
 function exportForecastCsv() {
   const filename = buildFilename(`${saveEstimateName(estimateNameInput.value)}-forecast`, 'csv');
   downloadBlob(toForecastCsv(buildForecast(readWorkload())), 'text/csv', filename);
@@ -1119,6 +1146,7 @@ if (sharedWorkload) {
 exportJsonButton.addEventListener('click', exportJson);
 exportCsvButton.addEventListener('click', exportCsv);
 exportForecastCsvButton.addEventListener('click', exportForecastCsv);
+printReportButton.addEventListener('click', printReport);
 copyLinkButton.addEventListener('click', copyShareLink);
 nativeShareButton.addEventListener('click', shareEstimate);
 

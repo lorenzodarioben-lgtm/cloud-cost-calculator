@@ -721,6 +721,36 @@ select option {
   font-variant-numeric: tabular-nums;
 }
 
+.report-context {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.report-context div {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.45fr) 1fr;
+  gap: 12px;
+}
+
+.report-context dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.report-context dd {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
 /* ---------- Forecast: line items ---------- */
 
 .line-items {
@@ -1527,6 +1557,11 @@ button.danger:hover {
     grid-template-columns: 1fr;
   }
 
+  .report-context div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
   .compare-table,
   .compare-table thead,
   .compare-table tbody,
@@ -1591,6 +1626,118 @@ button.danger:hover {
     content: attr(data-label);
     color: var(--muted);
     font-weight: 650;
+  }
+}
+
+/* ---------- Print report ---------- */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-2: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-3: #f1f5f9;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --accent: #1d4ed8;
+    --accent-strong: #1d4ed8;
+    --accent-solid: #1d4ed8;
+    --accent-ink: #ffffff;
+    --accent-weak: transparent;
+  }
+
+  body {
+    min-height: 0;
+    background: #ffffff;
+    color: var(--text);
+    font-size: 10pt;
+  }
+
+  .skip-link,
+  .app-bar,
+  .form-card,
+  .scenarios-panel,
+  .compare-panel,
+  .share-panel,
+  .app-footer,
+  button,
+  .import-label {
+    display: none !important;
+  }
+
+  .page-shell {
+    width: 100%;
+    padding: 0;
+  }
+
+  .calculator-grid,
+  .workspace {
+    display: block;
+  }
+
+  .result-card {
+    position: static;
+    margin-bottom: 12px;
+  }
+
+  .card,
+  .breakdown,
+  .budget-health,
+  .recommendations,
+  .savings-plan,
+  .forecast-metrics div,
+  .report-context {
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .forecast-details {
+    display: block;
+  }
+
+  .forecast-details summary {
+    display: none;
+  }
+
+  .forecast-table,
+  .forecast-table thead,
+  .forecast-table tbody,
+  .forecast-table tr {
+    display: table;
+    width: 100%;
+  }
+
+  .forecast-table thead,
+  .forecast-table tbody {
+    display: table-row-group;
+  }
+
+  .forecast-table thead {
+    display: table-header-group;
+  }
+
+  .forecast-table tr {
+    display: table-row;
+  }
+
+  .forecast-table th,
+  .forecast-table td {
+    display: table-cell;
+  }
+
+  .forecast-table td::before {
+    content: none;
   }
 }
 
