@@ -9,9 +9,11 @@
 import { normalizeWorkload } from './state.js';
 import { normalizeEstimateName } from './estimate-name.js';
 
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
+export const SUPPORTED_EXPORT_VERSIONS = Object.freeze([1, EXPORT_VERSION]);
 export const MAX_IMPORT_BYTES = 1_000_000;
 const APP_ID = 'cloud-cost-calculator';
+const SUPPORTED_EXPORT_VERSION_SET = new Set(SUPPORTED_EXPORT_VERSIONS);
 
 function utf8ByteLength(text) {
   return new TextEncoder().encode(text).byteLength;
@@ -57,7 +59,7 @@ export function parseImport(text) {
     return { ok: false, error: 'That file is not a valid estimate.' };
   }
   const hasEnvelope = Object.prototype.hasOwnProperty.call(parsed, 'workload');
-  if (hasEnvelope && (parsed.app !== APP_ID || parsed.version !== EXPORT_VERSION)) {
+  if (hasEnvelope && (parsed.app !== APP_ID || !SUPPORTED_EXPORT_VERSION_SET.has(parsed.version))) {
     return {
       ok: false,
       error: 'That export uses an unsupported app or version. Import a current Cloud Cost Calculator export or a bare workload.',

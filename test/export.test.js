@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  EXPORT_VERSION,
   MAX_IMPORT_BYTES,
+  SUPPORTED_EXPORT_VERSIONS,
   buildFilename,
   parseImport,
   toCsv,
@@ -27,7 +29,7 @@ describe('JSON export/import', () => {
   it('stamps app id and version into the envelope', () => {
     const envelope = toExportObject(createDefaultWorkload());
     assert.equal(envelope.app, 'cloud-cost-calculator');
-    assert.equal(envelope.version, 1);
+    assert.equal(envelope.version, EXPORT_VERSION);
     assert.equal(typeof envelope.exportedAt, 'string');
   });
 
@@ -57,6 +59,22 @@ describe('JSON export/import', () => {
     assert.equal(future.ok, false);
     assert.match(future.error, /unsupported/i);
     assert.equal(otherApp.ok, false);
+  });
+
+  it('imports V1 envelopes while writing V2 planning profiles', () => {
+    const workload = createDefaultWorkload();
+    const legacy = parseImport(JSON.stringify({
+      app: 'cloud-cost-calculator',
+      version: 1,
+      name: 'Legacy baseline',
+      workload: { ...workload, version: 1 },
+    }));
+
+    assert.deepEqual(SUPPORTED_EXPORT_VERSIONS, [1, 2]);
+    assert.equal(legacy.ok, true);
+    assert.equal(legacy.name, 'Legacy baseline');
+    assert.equal(legacy.workload.version, 2);
+    assert.deepEqual(legacy.workload.planning, createDefaultWorkload().planning);
   });
 
   it('rejects invalid JSON and non-workload objects', () => {
