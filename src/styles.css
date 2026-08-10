@@ -1265,6 +1265,62 @@ button.danger:hover {
   line-height: 1.55;
 }
 
+/* Planning forecast */
+.forecast-summary {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.forecast-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.forecast-metrics div {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.forecast-metrics span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.forecast-metrics strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-details {
+  border-top: 1px solid var(--border);
+}
+
+.forecast-details summary {
+  padding: 14px 0;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.forecast-table {
+  width: 100%;
+  margin-bottom: 4px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
 .compare-table,
 .allocation-table {
   width: 100%;
@@ -1275,14 +1331,17 @@ button.danger:hover {
 .compare-table th,
 .compare-table td,
 .allocation-table th,
-.allocation-table td {
+.allocation-table td,
+.forecast-table th,
+.forecast-table td {
   padding: 10px 12px;
   text-align: right;
   border-bottom: 1px solid var(--border);
 }
 
 .compare-table thead th,
-.allocation-table thead th {
+.allocation-table thead th,
+.forecast-table thead th {
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 800;
@@ -1295,7 +1354,10 @@ button.danger:hover {
 .compare-table .compare-service,
 .allocation-table th:first-child,
 .allocation-table td:first-child,
-.allocation-table .allocation-service {
+.allocation-table .allocation-service,
+.forecast-table th:first-child,
+.forecast-table td:first-child,
+.forecast-table .forecast-month {
   text-align: left;
 }
 
@@ -1396,6 +1458,10 @@ button.danger:hover {
   .result-card {
     position: static;
   }
+
+  .forecast-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 620px) {
@@ -1422,17 +1488,25 @@ button.danger:hover {
   .allocation-table tbody,
   .allocation-table tr,
   .allocation-table th,
-  .allocation-table td {
+  .allocation-table td,
+  .forecast-table,
+  .forecast-table thead,
+  .forecast-table tbody,
+  .forecast-table tr,
+  .forecast-table th,
+  .forecast-table td {
     display: block;
   }
 
   .compare-table thead,
-  .allocation-table thead {
+  .allocation-table thead,
+  .forecast-table thead {
     display: none;
   }
 
   .compare-table tr,
-  .allocation-table tr {
+  .allocation-table tr,
+  .forecast-table tr {
     margin-bottom: 10px;
     padding: 10px 12px;
     border: 1px solid var(--border);
@@ -1442,7 +1516,9 @@ button.danger:hover {
   .compare-table th,
   .compare-table td,
   .allocation-table th,
-  .allocation-table td {
+  .allocation-table td,
+  .forecast-table th,
+  .forecast-table td {
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -1453,12 +1529,14 @@ button.danger:hover {
 
   .compare-table td.compare-service,
   .compare-table tfoot th,
-  .allocation-table td.allocation-service {
+  .allocation-table td.allocation-service,
+  .forecast-table td.forecast-month {
     font-weight: 800;
   }
 
   .compare-table td::before,
-  .allocation-table td::before {
+  .allocation-table td::before,
+  .forecast-table td::before {
     content: attr(data-label);
     color: var(--muted);
     font-weight: 650;

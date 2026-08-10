@@ -683,6 +683,40 @@
             </div>
           </section>
 
+          <section class="card panel forecast-panel" aria-labelledby="forecast-title">
+            <div class="panel-head">
+              <div>
+                <p class="section-kicker">Forecast</p>
+                <h3 id="forecast-title">Planning cash flow</h3>
+              </div>
+              <button type="button" class="secondary-link" data-export-forecast-csv>Export forecast CSV</button>
+            </div>
+
+            <p class="forecast-summary" data-forecast-summary aria-live="polite"></p>
+            <div class="forecast-metrics" aria-label="Forecast summary">
+              <div><span>Horizon</span><strong data-forecast-horizon>12 months</strong></div>
+              <div><span>Monthly growth</span><strong data-forecast-growth>0%</strong></div>
+              <div><span>Final month</span><strong data-forecast-final>$0.00</strong></div>
+              <div><span>Horizon total</span><strong data-forecast-total>$0.00</strong></div>
+            </div>
+
+            <details class="forecast-details">
+              <summary>Show month-by-month cash flow</summary>
+              <table class="forecast-table">
+                <caption class="sr-only">Projected monthly cloud costs over the planning horizon</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col">Projected cost</th>
+                    <th scope="col">Budget difference</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody data-forecast-rows></tbody>
+              </table>
+            </details>
+          </section>
+
           <section class="card panel share-panel" aria-labelledby="share-title">
             <div class="panel-head">
               <div>

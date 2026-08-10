@@ -6,6 +6,7 @@ import {
   getBudgetMessage,
 } from './calculator.js';
 import { buildRecommendations } from './recommendations.js';
+import { buildForecast } from './forecast.js';
 import { createDonutSvg, createLegendItems } from './charts.js';
 import {
   LIMITS,
@@ -25,7 +26,7 @@ import {
   saveScenario,
 } from './scenarios.js';
 import { compareEstimates } from './compare.js';
-import { buildFilename, parseImport, toCsv, toJson, validateImportFile } from './export.js';
+import { buildFilename, parseImport, toCsv, toForecastCsv, toJson, validateImportFile } from './export.js';
 import { buildShareUrl, canUseWebShare, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
@@ -101,6 +102,12 @@ const allocationSummaryOutput = document.querySelector('[data-allocation-summary
 const allocationEmpty = document.querySelector('[data-allocation-empty]');
 const allocationBody = document.querySelector('[data-allocation-body]');
 const allocationRows = document.querySelector('[data-allocation-rows]');
+const forecastSummaryOutput = document.querySelector('[data-forecast-summary]');
+const forecastHorizonOutput = document.querySelector('[data-forecast-horizon]');
+const forecastGrowthOutput = document.querySelector('[data-forecast-growth]');
+const forecastFinalOutput = document.querySelector('[data-forecast-final]');
+const forecastTotalOutput = document.querySelector('[data-forecast-total]');
+const forecastRows = document.querySelector('[data-forecast-rows]');
 const breakdownBody = document.querySelector('[data-breakdown-body]');
 const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
 const breakdownChart = document.querySelector('[data-breakdown-chart]');
@@ -126,6 +133,7 @@ const compareFoot = document.querySelector('[data-compare-foot]');
 const compareOtherLabel = document.querySelector('[data-compare-other-label]');
 const exportJsonButton = document.querySelector('[data-export-json]');
 const exportCsvButton = document.querySelector('[data-export-csv]');
+const exportForecastCsvButton = document.querySelector('[data-export-forecast-csv]');
 const copyLinkButton = document.querySelector('[data-copy-link]');
 const nativeShareButton = document.querySelector('[data-share-native]');
 const importInput = document.querySelector('[data-import]');
@@ -457,9 +465,9 @@ function announceEstimateUpdate() {
   estimateUpdate.textContent = `Updated monthly estimate: ${formatUsd(estimate.total)}. ${budgetStatus}`;
 }
 
-function renderRecommendations(estimate) {
+function renderRecommendations(estimate, forecast) {
   recommendationList.replaceChildren();
-  buildRecommendations(estimate).forEach((recommendation) => {
+  buildRecommendations(estimate, forecast).forEach((recommendation) => {
     const item = document.createElement('li');
     item.className = 'recommendation';
     item.dataset.severity = recommendation.severity;
@@ -469,6 +477,39 @@ function renderRecommendations(estimate) {
     detail.textContent = recommendation.detail;
     item.append(title, detail);
     recommendationList.append(item);
+  });
+}
+
+function renderForecast(forecast) {
+  forecastHorizonOutput.textContent = `${forecast.horizonMonths} months`;
+  forecastGrowthOutput.textContent = formatPercent(forecast.monthlyGrowthPercent);
+  forecastFinalOutput.textContent = formatUsd(forecast.finalMonthTotal);
+  forecastTotalOutput.textContent = formatUsd(forecast.horizonTotal);
+  const growthDetail = forecast.monthlyGrowthPercent > 0
+    ? `grows from ${formatUsd(forecast.baseMonthlyTotal)}/mo to ${formatUsd(forecast.finalMonthTotal)}/mo`
+    : `holds at ${formatUsd(forecast.baseMonthlyTotal)}/mo`;
+  const budgetDetail = forecast.firstOverBudgetMonth
+    ? ` It first exceeds the budget in month ${forecast.firstOverBudgetMonth}.`
+    : forecast.budget > 0
+      ? ' It remains within the monthly budget across this horizon.'
+      : '';
+  forecastSummaryOutput.textContent = `Over ${forecast.horizonMonths} months, this plan ${growthDetail} for ${formatUsd(forecast.horizonTotal)} in projected spend.${budgetDetail}`;
+
+  forecastRows.replaceChildren();
+  forecast.months.forEach((month) => {
+    const tr = document.createElement('tr');
+    const budgetDifference = month.budgetDelta === null
+      ? 'No budget'
+      : month.overBudget
+        ? `Over ${formatUsd(Math.abs(month.budgetDelta))}`
+        : `${formatUsd(month.budgetDelta)} remaining`;
+    tr.append(
+      cell(month.label, 'forecast-month'),
+      cell(formatUsd(month.amount), 'num', 'Projected cost'),
+      cell(budgetDifference, 'num', 'Budget difference'),
+      cell(month.budgetDelta === null ? 'No budget set' : month.overBudget ? 'Over budget' : 'Within budget', 'num', 'Status'),
+    );
+    forecastRows.append(tr);
   });
 }
 
@@ -545,6 +586,7 @@ function render() {
   clearPresetSelection();
   const workload = readWorkload();
   const estimate = estimateWorkload(workload);
+  const forecast = buildForecast(workload);
   const region = getRegion(estimate.region);
 
   renderLineItems(estimate);
@@ -552,9 +594,10 @@ function render() {
   resultCard.dataset.status = estimate.budgetStatus;
   renderBreakdown(estimate);
   renderBudgetHealth(estimate);
-  renderRecommendations(estimate);
+  renderRecommendations(estimate, forecast);
   renderSavingsPlan(estimate);
   renderAllocation(estimate);
+  renderForecast(forecast);
   regionTag.textContent = region.id;
   noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
 
@@ -907,6 +950,12 @@ async function copyShareLink() {
   }
 }
 
+function exportForecastCsv() {
+  const filename = buildFilename(`${saveEstimateName(estimateNameInput.value)}-forecast`, 'csv');
+  downloadBlob(toForecastCsv(buildForecast(readWorkload())), 'text/csv', filename);
+  setShareFeedback(`Exported ${filename}.`, 'success');
+}
+
 async function shareEstimate() {
   if (!canUseWebShare(navigator)) {
     await copyShareLink();
@@ -984,6 +1033,7 @@ if (sharedWorkload) {
 
 exportJsonButton.addEventListener('click', exportJson);
 exportCsvButton.addEventListener('click', exportCsv);
+exportForecastCsvButton.addEventListener('click', exportForecastCsv);
 copyLinkButton.addEventListener('click', copyShareLink);
 nativeShareButton.addEventListener('click', shareEstimate);
 
