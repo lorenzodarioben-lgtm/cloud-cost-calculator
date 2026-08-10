@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { estimateWorkload } from '../src/calculator.js';
+import { buildForecast } from '../src/forecast.js';
 import { analyzeDrivers, buildRecommendations } from '../src/recommendations.js';
 
 function workload({ budget = 100, ec2 = {}, ebs = {} } = {}) {
@@ -26,6 +27,15 @@ describe('analyzeDrivers', () => {
     const estimate = estimateWorkload(workload({ ebs: { enabled: false } }));
     const ids = analyzeDrivers(estimate).map((driver) => driver.id);
     assert.deepEqual(ids, ['ec2']);
+  });
+
+  it('does not treat a planning contingency as a service cost driver', () => {
+    const estimate = estimateWorkload({
+      ...workload(),
+      planning: { contingencyPercent: 50 },
+    });
+
+    assert.equal(analyzeDrivers(estimate).some((driver) => driver.id === 'contingency'), false);
   });
 });
 
@@ -61,6 +71,26 @@ describe('buildRecommendations', () => {
     );
     const recs = buildRecommendations(estimate);
     assert.ok(recs.some((rec) => rec.id === 'concentration'));
+  });
+
+  it('explains a budget crossing inside the configured planning horizon', () => {
+    const input = {
+      ...workload({ budget: 11 }),
+      planning: { horizonMonths: 3, monthlyGrowthPercent: 10, contingencyPercent: 0 },
+    };
+    const recs = buildRecommendations(estimateWorkload(input), buildForecast(input));
+    const crossing = recs.find((rec) => rec.id === 'forecast-budget-crossing');
+
+    assert.equal(crossing?.severity, 'warning');
+    assert.match(crossing?.title ?? '', /month 3/i);
+  });
+
+  it('makes the absence of a contingency explicit without claiming it is a service cost', () => {
+    const recs = buildRecommendations(estimateWorkload(workload()));
+    const contingency = recs.find((rec) => rec.id === 'contingency-none');
+
+    assert.equal(contingency?.severity, 'info');
+    assert.match(contingency?.detail ?? '', /simplified model/i);
   });
 
   it('returns an empty-state recommendation when nothing is billable', () => {

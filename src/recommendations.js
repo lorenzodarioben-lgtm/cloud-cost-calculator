@@ -12,7 +12,7 @@ import { formatPercent, formatUsd } from './calculator.js';
 /** Enabled, non-zero services ranked from most to least expensive. */
 export function analyzeDrivers(estimate) {
   return estimate.services
-    .filter((service) => service.enabled && service.amount > 0)
+    .filter((service) => service.id !== 'contingency' && service.enabled && service.amount > 0)
     .slice()
     .sort((a, b) => b.amount - a.amount);
 }
@@ -42,7 +42,7 @@ function driverRecommendation(top, total) {
  * Build an ordered list of recommendations for an estimate.
  * The most actionable item (budget pressure or the top driver) comes first.
  */
-export function buildRecommendations(estimate) {
+export function buildRecommendations(estimate, forecast = null) {
   const recommendations = [];
   const drivers = analyzeDrivers(estimate);
 
@@ -95,6 +95,26 @@ export function buildRecommendations(estimate) {
         title: 'Set a monthly budget',
         detail: 'Add a budget to unlock budget-health tracking and over-spend warnings.',
       });
+  }
+
+  if (estimate.budgetStatus !== 'over' && forecast?.firstOverBudgetMonth) {
+    recommendations.push({
+      id: 'forecast-budget-crossing',
+      severity: 'warning',
+      title: `Forecast crosses the budget in month ${forecast.firstOverBudgetMonth}`,
+      detail: `At ${formatPercent(forecast.monthlyGrowthPercent)} monthly growth, the projected run rate reaches ${formatUsd(
+        forecast.finalMonthTotal,
+      )} by month ${forecast.horizonMonths}. Review the budget or cost drivers before that point.`,
+    });
+  }
+
+  if (estimate.contingencyPercent === 0) {
+    recommendations.push({
+      id: 'contingency-none',
+      severity: 'info',
+      title: 'No contingency buffer is included',
+      detail: 'Consider adding a visible contingency buffer for variable usage or costs outside this simplified model.',
+    });
   }
 
   recommendations.push(driverRecommendation(drivers[0], estimate.total));
