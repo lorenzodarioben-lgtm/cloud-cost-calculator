@@ -75,6 +75,12 @@ const additionalEnabledInput = document.querySelector('#additional-enabled');
 const additionalLabelInput = document.querySelector('#additional-label');
 const additionalCostInput = document.querySelector('#additional-cost');
 const budgetInput = document.querySelector('#budget');
+const planningHorizonInput = document.querySelector('#planning-horizon');
+const monthlyGrowthInput = document.querySelector('#monthly-growth');
+const contingencyInput = document.querySelector('#contingency-percent');
+const ownerInput = document.querySelector('#estimate-owner');
+const costCenterInput = document.querySelector('#cost-center');
+const notesInput = document.querySelector('#estimate-notes');
 const budgetMessage = document.querySelector('[data-budget-message]');
 const resultCard = document.querySelector('[data-result-card]');
 const lineItems = document.querySelector('[data-line-items]');
@@ -158,6 +164,9 @@ const NUMERIC_INPUT_LIMITS = new Map([
   [dtRateInput, LIMITS.dataTransferRate],
   [additionalCostInput, LIMITS.additionalMonthlyCost],
   [budgetInput, LIMITS.budget],
+  [planningHorizonInput, LIMITS.planningHorizonMonths],
+  [monthlyGrowthInput, LIMITS.monthlyGrowthPercent],
+  [contingencyInput, LIMITS.contingencyPercent],
 ]);
 
 /** Optional services that can be toggled on/off from their section header. */
@@ -286,6 +295,16 @@ function readWorkload() {
   return normalizeWorkload({
     region: currentRegion(),
     budget: budgetInput.value,
+    planning: {
+      horizonMonths: planningHorizonInput.value,
+      monthlyGrowthPercent: monthlyGrowthInput.value,
+      contingencyPercent: contingencyInput.value,
+    },
+    metadata: {
+      owner: ownerInput.value,
+      costCenter: costCenterInput.value,
+      notes: notesInput.value,
+    },
     services: {
       ec2: {
         enabled: true,
@@ -367,6 +386,12 @@ function writeWorkload(workload) {
   additionalLabelInput.value = normalized.services.additional.label;
   additionalCostInput.value = normalized.services.additional.monthlyCost;
   budgetInput.value = normalized.budget;
+  planningHorizonInput.value = normalized.planning.horizonMonths;
+  monthlyGrowthInput.value = normalized.planning.monthlyGrowthPercent;
+  contingencyInput.value = normalized.planning.contingencyPercent;
+  ownerInput.value = normalized.metadata.owner;
+  costCenterInput.value = normalized.metadata.costCenter;
+  notesInput.value = normalized.metadata.notes;
 
   OPTIONAL_SERVICES.forEach((serviceId) => {
     reflectServiceEnabled(serviceId, normalized.services[serviceId].enabled);
