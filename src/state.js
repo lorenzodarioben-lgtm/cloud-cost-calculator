@@ -24,6 +24,12 @@ function resolveEnabled(value, fallbackEnabled) {
  */
 export const LIMITS = Object.freeze({
   budget: 10_000_000,
+  planningHorizonMonths: 60,
+  monthlyGrowthPercent: 20,
+  contingencyPercent: 50,
+  metadataOwnerLength: 80,
+  metadataCostCenterLength: 60,
+  metadataNotesLength: 1_000,
   ec2Quantity: 1000,
   ec2Hours: 744,
   ec2Rate: 10,
@@ -47,7 +53,7 @@ export const LIMITS = Object.freeze({
 const RDS_ENGINE_IDS = new Set(['postgres', 'mysql', 'mariadb', 'sqlserver', 'oracle']);
 
 /** Bumped whenever the persisted workload shape changes in a breaking way. */
-export const WORKLOAD_VERSION = 1;
+export const WORKLOAD_VERSION = 2;
 
 /** Build a fresh default workload (EC2 + EBS enabled, matching the demo estimate). */
 export function createDefaultWorkload() {
@@ -55,6 +61,16 @@ export function createDefaultWorkload() {
     version: WORKLOAD_VERSION,
     region: DEFAULTS.region ?? 'us-east-1',
     budget: DEFAULTS.budget,
+    planning: {
+      horizonMonths: 12,
+      monthlyGrowthPercent: 0,
+      contingencyPercent: 0,
+    },
+    metadata: {
+      owner: '',
+      costCenter: '',
+      notes: '',
+    },
     services: {
       ec2: {
         enabled: true,
@@ -117,6 +133,8 @@ export function normalizeWorkload(raw) {
     version: WORKLOAD_VERSION,
     region,
     budget: clampRange(source.budget, 0, LIMITS.budget, defaults.budget),
+    planning: normalizePlanning(source.planning, defaults.planning),
+    metadata: normalizeMetadata(source.metadata),
     services: {
       ec2: normalizeEc2(services.ec2, defaults.services.ec2, region),
       ebs: normalizeEbs(services.ebs, defaults.services.ebs, region),
@@ -195,9 +213,49 @@ function normalizeDataTransfer(raw, fallback) {
   };
 }
 
+/** Keep a planning horizon and its explicit assumptions within reviewable bounds. */
+function normalizePlanning(raw, fallback) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    horizonMonths: clampCount(source.horizonMonths, {
+      min: 1,
+      max: LIMITS.planningHorizonMonths,
+      fallback: fallback.horizonMonths,
+    }),
+    monthlyGrowthPercent: clampRange(
+      source.monthlyGrowthPercent,
+      0,
+      LIMITS.monthlyGrowthPercent,
+      fallback.monthlyGrowthPercent,
+    ),
+    contingencyPercent: clampRange(
+      source.contingencyPercent,
+      0,
+      LIMITS.contingencyPercent,
+      fallback.contingencyPercent,
+    ),
+  };
+}
+
+/** Preserve only portable, presentation-safe estimate context. */
+function normalizeMetadata(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    owner: normalizeText(source.owner, LIMITS.metadataOwnerLength),
+    costCenter: normalizeText(source.costCenter, LIMITS.metadataCostCenterLength),
+    notes: normalizeText(source.notes, LIMITS.metadataNotesLength),
+  };
+}
+
+function normalizeText(value, maxLength) {
+  return typeof value === 'string'
+    ? value.trim().replace(/\s+/g, ' ').slice(0, maxLength)
+    : '';
+}
+
 function normalizeAdditional(raw, fallback) {
   const source = raw && typeof raw === 'object' ? raw : {};
-  const label = typeof source.label === 'string' ? source.label.trim().slice(0, 60) : '';
+  const label = normalizeText(source.label, 60);
   return {
     enabled: resolveEnabled(source.enabled, fallback.enabled),
     label: label || fallback.label,

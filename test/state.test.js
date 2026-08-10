@@ -18,6 +18,12 @@ describe('createDefaultWorkload', () => {
     assert.equal(workload.services.ebs.enabled, true);
     assert.equal(typeof workload.region, 'string');
     assert.ok(workload.budget > 0);
+    assert.deepEqual(workload.planning, {
+      horizonMonths: 12,
+      monthlyGrowthPercent: 0,
+      contingencyPercent: 0,
+    });
+    assert.deepEqual(workload.metadata, { owner: '', costCenter: '', notes: '' });
   });
 });
 
@@ -27,6 +33,8 @@ describe('normalizeWorkload', () => {
 
     assert.equal(workload.services.ec2.instanceType, createDefaultWorkload().services.ec2.instanceType);
     assert.equal(workload.version, WORKLOAD_VERSION);
+    assert.deepEqual(workload.planning, createDefaultWorkload().planning);
+    assert.deepEqual(workload.metadata, createDefaultWorkload().metadata);
   });
 
   it('never throws for null, undefined, or non-objects', () => {
@@ -153,6 +161,54 @@ describe('normalizeWorkload', () => {
 
     assert.equal(workload.services.ec2.enabled, false);
     assert.equal(workload.services.ebs.enabled, true);
+  });
+
+  it('normalizes planning assumptions and portable estimate context', () => {
+    const workload = normalizeWorkload({
+      planning: {
+        horizonMonths: '18.7',
+        monthlyGrowthPercent: '2.5',
+        contingencyPercent: '8',
+      },
+      metadata: {
+        owner: '  Platform   team ',
+        costCenter: ' FIN-042 ',
+        notes: '  Scope includes\nnon-production storage. ',
+      },
+    });
+
+    assert.deepEqual(workload.planning, {
+      horizonMonths: 19,
+      monthlyGrowthPercent: 2.5,
+      contingencyPercent: 8,
+    });
+    assert.deepEqual(workload.metadata, {
+      owner: 'Platform team',
+      costCenter: 'FIN-042',
+      notes: 'Scope includes non-production storage.',
+    });
+  });
+
+  it('clamps planning values and drops malformed metadata safely', () => {
+    const workload = normalizeWorkload({
+      planning: {
+        horizonMonths: LIMITS.planningHorizonMonths + 1,
+        monthlyGrowthPercent: -1,
+        contingencyPercent: LIMITS.contingencyPercent + 1,
+      },
+      metadata: {
+        owner: 'o'.repeat(LIMITS.metadataOwnerLength + 5),
+        costCenter: 42,
+        notes: null,
+      },
+    });
+
+    assert.equal(workload.planning.horizonMonths, LIMITS.planningHorizonMonths);
+    assert.equal(workload.planning.monthlyGrowthPercent, 0);
+    assert.equal(workload.planning.contingencyPercent, LIMITS.contingencyPercent);
+    assert.equal(workload.metadata.owner.length, LIMITS.metadataOwnerLength);
+    assert.equal(workload.metadata.costCenter, '');
+    assert.equal(workload.metadata.notes, '');
   });
 });
 
