@@ -187,6 +187,9 @@ const SERVICE_LABELS = Object.freeze(
   Object.fromEntries(SERVICE_DEFINITIONS.map((definition) => [definition.id, definition.label])),
 );
 
+export const CONTINGENCY_SERVICE_ID = 'contingency';
+export const CONTINGENCY_SERVICE_LABEL = 'Contingency buffer';
+
 /** Human-readable label for a service id, safe for unknown ids. */
 export function serviceLabel(id) {
   return SERVICE_LABELS[id] ?? id;
@@ -227,7 +230,30 @@ export function estimateWorkload(input) {
     services.push({ id: definition.id, label: definition.label, amount: subtotal, enabled });
   }
 
-  const total = services.reduce((sum, service) => sum + service.amount, 0);
+  const baseTotal = services.reduce((sum, service) => sum + service.amount, 0);
+  const contingencyPercent = clampRange(
+    workload.planning.contingencyPercent,
+    0,
+    LIMITS.contingencyPercent,
+  );
+  const contingencyAmount = baseTotal * (contingencyPercent / 100);
+  if (contingencyAmount > 0) {
+    lineItems.push({
+      service: CONTINGENCY_SERVICE_ID,
+      serviceLabel: CONTINGENCY_SERVICE_LABEL,
+      label: CONTINGENCY_SERVICE_LABEL,
+      detail: `${formatPercent(contingencyPercent)} of modeled monthly costs`,
+      amount: contingencyAmount,
+    });
+    serviceSubtotals[CONTINGENCY_SERVICE_ID] = contingencyAmount;
+    services.push({
+      id: CONTINGENCY_SERVICE_ID,
+      label: CONTINGENCY_SERVICE_LABEL,
+      amount: contingencyAmount,
+      enabled: true,
+    });
+  }
+  const total = baseTotal + contingencyAmount;
   const budget = clampZero(workload.budget);
   const remaining = budget - total;
   const overage = Math.max(0, total - budget);
@@ -240,6 +266,9 @@ export function estimateWorkload(input) {
     lineItems,
     serviceSubtotals,
     services,
+    baseTotal,
+    contingencyPercent,
+    contingencyAmount,
     total,
     annualTotal: total * 12,
     budget,

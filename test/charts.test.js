@@ -46,6 +46,17 @@ describe('breakdownData', () => {
     );
     assert.ok(breakdownData(estimate).every((slice) => /^#/.test(slice.color)));
   });
+
+  it('keeps a contingency buffer visually distinct in the breakdown', () => {
+    const estimate = estimateWorkload({
+      planning: { contingencyPercent: 10 },
+      services: { ec2: { enabled: true, quantity: 1, hours: 100, rate: 1 }, ebs: { enabled: false } },
+    });
+    const buffer = breakdownData(estimate).find((slice) => slice.id === 'contingency');
+
+    assert.equal(buffer?.label, 'Contingency buffer');
+    assert.notEqual(buffer?.color, '#94a3b8');
+  });
 });
 
 describe('donutSegments', () => {

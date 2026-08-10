@@ -43,6 +43,19 @@ describe('estimateWorkload', () => {
     assert.equal(estimate.budgetStatus, 'healthy');
   });
 
+  it('includes a transparent contingency buffer in totals and budget health', () => {
+    const estimate = estimateWorkload(
+      baseWorkload({ planning: { contingencyPercent: 10 } }),
+    );
+
+    assert.equal(Number(estimate.baseTotal.toFixed(3)), 9.992);
+    assert.equal(estimate.contingencyPercent, 10);
+    assert.equal(Number(estimate.contingencyAmount.toFixed(4)), 0.9992);
+    assert.equal(Number(estimate.total.toFixed(4)), 10.9912);
+    assert.equal(estimate.serviceSubtotals.contingency, estimate.contingencyAmount);
+    assert.equal(estimate.lineItems.at(-1).detail, '10% of modeled monthly costs');
+  });
+
   it('multiplies EC2 cost by instance quantity', () => {
     const estimate = estimateWorkload(
       baseWorkload({

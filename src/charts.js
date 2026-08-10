@@ -18,6 +18,7 @@ export const SERVICE_COLORS = Object.freeze({
   s3: '#a78bfa',
   rds: '#fbbf24',
   dataTransfer: '#fb7185',
+  contingency: '#f97316',
 });
 
 const FALLBACK_COLOR = '#94a3b8';
