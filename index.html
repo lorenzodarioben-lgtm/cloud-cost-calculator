@@ -599,15 +599,32 @@
             </div>
 
             <form class="scenario-save" data-scenario-form>
-              <label class="sr-only" for="scenario-name">Scenario name</label>
-              <input
-                id="scenario-name"
-                name="scenario-name"
-                type="text"
-                maxlength="60"
-                autocomplete="off"
-                placeholder="Name this estimate (e.g. Production baseline)"
-              />
+              <div class="field field-full">
+                <label for="scenario-name">Scenario name</label>
+                <input
+                  id="scenario-name"
+                  name="scenario-name"
+                  type="text"
+                  maxlength="60"
+                  autocomplete="off"
+                  placeholder="Production baseline"
+                />
+              </div>
+              <div class="field">
+                <label for="scenario-tag">Decision status</label>
+                <select id="scenario-tag" name="scenario-tag"></select>
+              </div>
+              <div class="field">
+                <label for="scenario-description">Decision note</label>
+                <input
+                  id="scenario-description"
+                  name="scenario-description"
+                  type="text"
+                  maxlength="240"
+                  autocomplete="off"
+                  placeholder="Why this version matters"
+                />
+              </div>
               <button type="submit" class="primary-link" data-scenario-save>Save estimate</button>
             </form>
 

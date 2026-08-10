@@ -1138,14 +1138,14 @@ select option {
 
 /* Scenarios */
 .scenario-save {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 16px;
 }
 
-.scenario-save input {
-  flex: 1 1 240px;
+.scenario-save button {
+  justify-self: start;
 }
 
 .scenario-feedback-row {
@@ -1483,6 +1483,10 @@ button.danger:hover {
   }
 
   .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scenario-save {
     grid-template-columns: 1fr;
   }
 

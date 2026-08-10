@@ -24,6 +24,7 @@ import {
   resolveStorage,
   restoreScenario,
   saveScenario,
+  SCENARIO_TAGS,
 } from './scenarios.js';
 import { compareEstimates } from './compare.js';
 import { buildFilename, parseImport, toCsv, toForecastCsv, toJson, validateImportFile } from './export.js';
@@ -121,6 +122,8 @@ const resetButton = document.querySelector('[data-reset]');
 const undoResetButton = document.querySelector('[data-undo-reset]');
 const scenarioForm = document.querySelector('[data-scenario-form]');
 const scenarioNameInput = document.querySelector('#scenario-name');
+const scenarioTagInput = document.querySelector('#scenario-tag');
+const scenarioDescriptionInput = document.querySelector('#scenario-description');
 const scenarioList = document.querySelector('[data-scenario-list]');
 const scenarioEmpty = document.querySelector('[data-scenario-empty]');
 const scenarioUndoButton = document.querySelector('[data-scenario-undo]');
@@ -274,6 +277,16 @@ function saveWorkload(workload) {
   } catch {
     /* storage may be unavailable (private mode); estimates still work in-memory */
   }
+}
+
+function populateScenarioTags() {
+  scenarioTagInput.replaceChildren();
+  SCENARIO_TAGS.forEach((tag) => {
+    const option = document.createElement('option');
+    option.value = tag;
+    option.textContent = tag === 'untagged' ? 'No tag' : `${tag[0].toUpperCase()}${tag.slice(1)}`;
+    scenarioTagInput.append(option);
+  });
 }
 
 function clearResetUndo() {
@@ -1034,6 +1047,7 @@ initTheme();
 applyNumericInputLimits();
 populateRegions(regionSelect);
 populatePresets();
+populateScenarioTags();
 estimateNameInput.value = loadEstimateName();
 nativeShareButton.hidden = !canUseWebShare(navigator);
 
@@ -1074,8 +1088,14 @@ scenarioForm.addEventListener('submit', (event) => {
     scenarioNameInput.focus();
     return;
   }
-  saveScenario(scenarioStorage, name, readWorkload());
+  saveScenario(scenarioStorage, name, readWorkload(), {
+    tag: scenarioTagInput.value,
+    description: scenarioDescriptionInput.value,
+  });
   scenarioNameInput.value = '';
+  scenarioTagInput.value = 'untagged';
+  scenarioDescriptionInput.value = '';
+  setScenarioFeedback(`Saved â€œ${name}â€.`);
   renderScenarios();
 });
 
