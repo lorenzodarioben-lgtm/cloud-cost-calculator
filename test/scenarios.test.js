@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
   SCENARIO_STORE_VERSION,
+  SCENARIO_DESCRIPTION_MAX_LENGTH,
   SCENARIO_NAME_MAX_LENGTH,
   SCENARIO_STORE_MAX,
+  SCENARIO_TAGS,
   deleteScenario,
   duplicateScenario,
   getScenario,
@@ -37,11 +39,20 @@ describe('scenario storage', () => {
     assert.deepEqual(loadScenarios(storage), []);
   });
 
+  it('exposes a bounded set of decision-ready scenario tags', () => {
+    assert.deepEqual(SCENARIO_TAGS, ['untagged', 'baseline', 'proposed', 'experiment', 'approved']);
+  });
+
   it('saves and reloads a scenario', () => {
-    saveScenario(storage, 'Baseline', createDefaultWorkload());
+    saveScenario(storage, 'Baseline', createDefaultWorkload(), {
+      tag: 'baseline',
+      description: 'Current production assumptions.',
+    });
     const scenarios = loadScenarios(storage);
     assert.equal(scenarios.length, 1);
     assert.equal(scenarios[0].name, 'Baseline');
+    assert.equal(scenarios[0].tag, 'baseline');
+    assert.equal(scenarios[0].description, 'Current production assumptions.');
     assert.equal(scenarios[0].workload.services.ec2.enabled, true);
   });
 
@@ -61,7 +72,10 @@ describe('scenario storage', () => {
   });
 
   it('duplicates a scenario with an independent workload and a unique name', () => {
-    saveScenario(storage, 'Production', createDefaultWorkload());
+    saveScenario(storage, 'Production', createDefaultWorkload(), {
+      tag: 'proposed',
+      description: 'Add a read replica after launch.',
+    });
     const [source] = loadScenarios(storage);
     duplicateScenario(storage, source.id);
     duplicateScenario(storage, source.id);
@@ -73,6 +87,8 @@ describe('scenario storage', () => {
     );
     assert.notEqual(scenarios[0].id, source.id);
     assert.notStrictEqual(scenarios[0].workload, source.workload);
+    assert.equal(scenarios[0].tag, 'proposed');
+    assert.equal(scenarios[0].description, 'Add a read replica after launch.');
   });
 
   it('ignores empty names', () => {
@@ -133,6 +149,26 @@ describe('scenario storage', () => {
     const [first, second] = loadScenarios(storage);
     renameScenario(storage, second.id, first.name);
     assert.equal(getScenario(storage, second.id).name, 'Second');
+  });
+
+  it('sanitizes scenario decision context and preserves it on an ordinary upsert', () => {
+    saveScenario(storage, 'Baseline', createDefaultWorkload(), {
+      tag: 'approved',
+      description: `  ${'A'.repeat(SCENARIO_DESCRIPTION_MAX_LENGTH + 20)}  `,
+    });
+    saveScenario(storage, 'baseline', createDefaultWorkload());
+    const [scenario] = loadScenarios(storage);
+
+    assert.equal(scenario.tag, 'approved');
+    assert.equal(scenario.description.length, SCENARIO_DESCRIPTION_MAX_LENGTH);
+
+    saveScenario(storage, 'Baseline', createDefaultWorkload(), {
+      tag: 'not-a-tag',
+      description: 42,
+    });
+    const [normalized] = loadScenarios(storage);
+    assert.equal(normalized.tag, 'untagged');
+    assert.equal(normalized.description, '');
   });
 
   it('keeps only the newest bounded number of scenarios', () => {

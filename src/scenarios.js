@@ -10,10 +10,13 @@
 
 import { normalizeWorkload } from './state.js';
 
-export const SCENARIO_STORE_VERSION = 1;
+export const SCENARIO_STORE_VERSION = 2;
 export const SCENARIO_NAME_MAX_LENGTH = 60;
+export const SCENARIO_DESCRIPTION_MAX_LENGTH = 240;
 export const SCENARIO_STORE_MAX = 50;
+export const SCENARIO_TAGS = Object.freeze(['untagged', 'baseline', 'proposed', 'experiment', 'approved']);
 const STORAGE_KEY = 'cloud-cost-calculator-scenarios';
+const SCENARIO_TAG_SET = new Set(SCENARIO_TAGS);
 
 function emptyStore() {
   return { version: SCENARIO_STORE_VERSION, scenarios: [] };
@@ -28,6 +31,17 @@ function normalizeScenarioName(value) {
     .trim()
     .replace(/\s+/g, ' ')
     .slice(0, SCENARIO_NAME_MAX_LENGTH);
+}
+
+function normalizeScenarioAttributes(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  const tag = typeof source.tag === 'string' && SCENARIO_TAG_SET.has(source.tag)
+    ? source.tag
+    : 'untagged';
+  const description = typeof source.description === 'string'
+    ? source.description.trim().replace(/\s+/g, ' ').slice(0, SCENARIO_DESCRIPTION_MAX_LENGTH)
+    : '';
+  return { tag, description };
 }
 
 /** Validate and repair a single stored entry; returns null if unusable. */
@@ -46,6 +60,7 @@ function sanitizeScenario(entry) {
     id: typeof entry.id === 'string' && entry.id ? entry.id : makeId(),
     name,
     savedAt: typeof entry.savedAt === 'string' ? entry.savedAt : new Date(0).toISOString(),
+    ...normalizeScenarioAttributes(entry),
     workload: normalizeWorkload(entry.workload),
   };
 }
@@ -112,24 +127,30 @@ export function loadScenarios(storage) {
 }
 
 /**
- * Upsert a scenario by name (case-insensitive). Returns the updated list.
- * An empty name is ignored.
+ * Upsert a scenario by name (case-insensitive). An optional tag and short
+ * description document the decision behind the saved workload. Returns the
+ * updated list; an empty name is ignored.
  */
-export function saveScenario(storage, name, workload) {
+export function saveScenario(storage, name, workload, attributes) {
   const cleanName = normalizeScenarioName(name);
   if (!cleanName) {
     return loadScenarios(storage);
   }
   const store = readStore(storage);
+  const existingIndex = store.scenarios.findIndex(
+    (scenario) => scenario.name.toLowerCase() === cleanName.toLowerCase(),
+  );
+  const existing = existingIndex >= 0 ? store.scenarios[existingIndex] : null;
+  const details = attributes === undefined
+    ? normalizeScenarioAttributes(existing)
+    : normalizeScenarioAttributes(attributes);
   const entry = {
     id: makeId(),
     name: cleanName,
     savedAt: new Date().toISOString(),
+    ...details,
     workload: normalizeWorkload(workload),
   };
-  const existingIndex = store.scenarios.findIndex(
-    (scenario) => scenario.name.toLowerCase() === cleanName.toLowerCase(),
-  );
   if (existingIndex >= 0) {
     entry.id = store.scenarios[existingIndex].id;
     store.scenarios.splice(existingIndex, 1);
@@ -167,6 +188,8 @@ export function duplicateScenario(storage, id) {
     id: makeId(),
     name,
     savedAt: new Date().toISOString(),
+    tag: source.tag,
+    description: source.description,
     workload: normalizeWorkload(source.workload),
   });
   store.scenarios = store.scenarios.slice(0, SCENARIO_STORE_MAX);
