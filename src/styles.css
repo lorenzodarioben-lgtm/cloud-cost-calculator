@@ -1291,6 +1291,13 @@ button.danger:hover {
   line-height: 1.55;
 }
 
+.forecast-compare-summary {
+  margin: -7px 0 16px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
 .scenario-description {
   margin: 2px 0 0;
   color: var(--muted);

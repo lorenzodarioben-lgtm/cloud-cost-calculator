@@ -6,7 +6,7 @@ import {
   getBudgetMessage,
 } from './calculator.js';
 import { buildRecommendations } from './recommendations.js';
-import { buildForecast } from './forecast.js';
+import { buildForecast, compareForecasts } from './forecast.js';
 import { createDonutSvg, createLegendItems } from './charts.js';
 import {
   LIMITS,
@@ -135,6 +135,7 @@ const compareTarget = document.querySelector('[data-compare-target]');
 const compareEmpty = document.querySelector('[data-compare-empty]');
 const compareBody = document.querySelector('[data-compare-body]');
 const compareSummary = document.querySelector('[data-compare-summary]');
+const forecastCompareSummary = document.querySelector('[data-forecast-compare-summary]');
 const compareRows = document.querySelector('[data-compare-rows]');
 const compareFoot = document.querySelector('[data-compare-foot]');
 const compareOtherLabel = document.querySelector('[data-compare-other-label]');
@@ -887,6 +888,25 @@ function comparisonSummary(result, name) {
   return `Current estimate is ${magnitude}/mo more than “${name}”: ${active} vs ${other}, about ${annual}/yr extra.`;
 }
 
+function forecastComparisonSummary(result, name) {
+  const scope = result.horizonsMatch
+    ? `their shared ${result.horizonMonths}-month horizon`
+    : `the first ${result.horizonMonths} months (the plans use different horizons)`;
+  const currentFinal = formatUsd(result.active.finalMonthTotal);
+  const savedFinal = formatUsd(result.other.finalMonthTotal);
+
+  if (result.horizonDifference === 0) {
+    return `Across ${scope}, the plans have the same projected cash flow. They finish at ${currentFinal}/mo and ${savedFinal}/mo.`;
+  }
+
+  const magnitude = formatUsd(Math.abs(result.horizonDifference));
+  const direction = result.horizonDifference > 0 ? 'lower' : 'higher';
+  const percent = result.horizonPercent !== null
+    ? ` (${formatPercent(Math.abs(result.horizonPercent))} ${direction})`
+    : '';
+  return `Across ${scope}, the current plan is ${magnitude} ${direction} than "${name}"${percent}. It finishes at ${currentFinal}/mo versus ${savedFinal}/mo.`;
+}
+
 function renderComparison() {
   const scenarios = loadScenarios(scenarioStorage);
   if (scenarios.length === 0) {
@@ -904,8 +924,10 @@ function renderComparison() {
   const active = estimateWorkload(readWorkload());
   const other = estimateWorkload(scenario.workload);
   const result = compareEstimates(active, other);
+  const forecastResult = compareForecasts(readWorkload(), scenario.workload);
 
   compareSummary.textContent = comparisonSummary(result, scenario.name);
+  forecastCompareSummary.textContent = forecastComparisonSummary(forecastResult, scenario.name);
 
   compareRows.replaceChildren();
   result.services.forEach((row) => {
