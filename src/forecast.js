@@ -55,3 +55,42 @@ export function buildForecast(input) {
     months,
   };
 }
+
+/**
+ * Compare two workload forecasts over the horizon they genuinely share.
+ * Scenarios may deliberately use different horizons, so the result never
+ * silently compares a 12-month plan with a 24-month plan as if they matched.
+ */
+export function compareForecasts(activeInput, otherInput) {
+  const activeForecast = buildForecast(activeInput);
+  const otherForecast = buildForecast(otherInput);
+  const horizonMonths = Math.min(activeForecast.horizonMonths, otherForecast.horizonMonths);
+  const totalFor = (forecast) => forecast.months
+    .slice(0, horizonMonths)
+    .reduce((total, month) => total + month.amount, 0);
+  const activeHorizonTotal = totalFor(activeForecast);
+  const otherHorizonTotal = totalFor(otherForecast);
+  const horizonDifference = otherHorizonTotal - activeHorizonTotal;
+  const activeFinalMonthTotal = activeForecast.months[horizonMonths - 1]?.amount ?? 0;
+  const otherFinalMonthTotal = otherForecast.months[horizonMonths - 1]?.amount ?? 0;
+
+  return {
+    horizonMonths,
+    horizonsMatch: activeForecast.horizonMonths === otherForecast.horizonMonths,
+    active: {
+      horizonTotal: activeHorizonTotal,
+      finalMonthTotal: activeFinalMonthTotal,
+      monthlyGrowthPercent: activeForecast.monthlyGrowthPercent,
+    },
+    other: {
+      horizonTotal: otherHorizonTotal,
+      finalMonthTotal: otherFinalMonthTotal,
+      monthlyGrowthPercent: otherForecast.monthlyGrowthPercent,
+    },
+    horizonDifference,
+    horizonPercent: activeHorizonTotal > 0
+      ? (horizonDifference / activeHorizonTotal) * 100
+      : null,
+    finalMonthDifference: otherFinalMonthTotal - activeFinalMonthTotal,
+  };
+}

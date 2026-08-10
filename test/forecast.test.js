@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildForecast } from '../src/forecast.js';
+import { buildForecast, compareForecasts } from '../src/forecast.js';
 import { createDefaultWorkload } from '../src/state.js';
 import { estimateWorkload } from '../src/calculator.js';
 
@@ -55,5 +55,44 @@ describe('buildForecast', () => {
     assert.equal(forecast.horizonMonths, 60);
     assert.equal(forecast.monthlyGrowthPercent, 0);
     assert.equal(forecast.horizonTotal, 0);
+  });
+});
+
+describe('compareForecasts', () => {
+  it('compares the same planning horizon and exposes horizon and run-rate deltas', () => {
+    const active = createDefaultWorkload();
+    active.planning = { horizonMonths: 3, monthlyGrowthPercent: 0, contingencyPercent: 0 };
+    const other = createDefaultWorkload();
+    other.planning = { horizonMonths: 3, monthlyGrowthPercent: 10, contingencyPercent: 0 };
+    const comparison = compareForecasts(active, other);
+
+    assert.equal(comparison.horizonMonths, 3);
+    assert.equal(comparison.horizonsMatch, true);
+    assert.equal(Number(comparison.horizonDifference.toFixed(3)), 3.098);
+    assert.equal(Number(comparison.finalMonthDifference.toFixed(3)), 2.098);
+    assert.equal(comparison.active.monthlyGrowthPercent, 0);
+    assert.equal(comparison.other.monthlyGrowthPercent, 10);
+  });
+
+  it('uses only the shared forecast horizon when scenarios have different horizons', () => {
+    const active = createDefaultWorkload();
+    active.planning = { horizonMonths: 12, monthlyGrowthPercent: 0, contingencyPercent: 0 };
+    const other = createDefaultWorkload();
+    other.planning = { horizonMonths: 24, monthlyGrowthPercent: 0, contingencyPercent: 0 };
+    const comparison = compareForecasts(active, other);
+
+    assert.equal(comparison.horizonMonths, 12);
+    assert.equal(comparison.horizonsMatch, false);
+    assert.equal(comparison.horizonDifference, 0);
+  });
+
+  it('returns a null percentage when the active horizon is zero cost', () => {
+    const active = createDefaultWorkload();
+    active.services.ec2.enabled = false;
+    active.services.ebs.enabled = false;
+    const comparison = compareForecasts(active, createDefaultWorkload());
+
+    assert.equal(comparison.active.horizonTotal, 0);
+    assert.equal(comparison.horizonPercent, null);
   });
 });
