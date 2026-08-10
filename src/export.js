@@ -123,6 +123,39 @@ export function toCsv(estimate) {
   return rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
 
+/**
+ * CSV of a forecast's cash flow. Amounts are produced by the calculator (not
+ * copied from user-controlled labels), so signed budget differences stay
+ * numeric when opened in spreadsheet software.
+ */
+export function toForecastCsv(forecast) {
+  const months = Array.isArray(forecast?.months) ? forecast.months : [];
+  const rows = [['Month', 'Projected monthly cost (USD)', 'Budget difference (USD)', 'Budget state']];
+  months.forEach((month, index) => {
+    const amount = Number.isFinite(month?.amount) && month.amount >= 0 ? month.amount : 0;
+    const budgetDifference = Number.isFinite(month?.budgetDelta) ? month.budgetDelta : null;
+    const state = budgetDifference === null
+      ? 'No budget set'
+      : month?.overBudget
+        ? 'Over budget'
+        : 'Within budget';
+    rows.push([
+      `Month ${index + 1}`,
+      amount.toFixed(2),
+      budgetDifference === null ? '' : budgetDifference.toFixed(2),
+      state,
+    ]);
+  });
+  const total = Number.isFinite(forecast?.horizonTotal) && forecast.horizonTotal >= 0
+    ? forecast.horizonTotal
+    : 0;
+  rows.push([`Horizon total (${months.length} months)`, total.toFixed(2), '', '']);
+
+  return rows
+    .map(([month, amount, difference, state]) => [csvCell(month), amount, difference, csvCell(state)].join(','))
+    .join('\r\n');
+}
+
 /** Build a human-readable, filesystem-safe filename. */
 export function buildFilename(base, extension) {
   const slug =
