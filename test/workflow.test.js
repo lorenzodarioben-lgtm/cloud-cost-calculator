@@ -9,7 +9,8 @@ import {
   setBudget,
 } from '../src/state.js';
 import { compareEstimates } from '../src/compare.js';
-import { toJson, parseImport } from '../src/export.js';
+import { toForecastCsv, toJson, parseImport } from '../src/export.js';
+import { buildForecast, compareForecasts } from '../src/forecast.js';
 import { encodeState, decodeState } from '../src/share.js';
 import { saveScenario, loadScenarios } from '../src/scenarios.js';
 
@@ -102,6 +103,34 @@ describe('cross-module round-trips preserve the estimate', () => {
     saveScenario(storage, 'Full workload', workload);
     const [scenario] = loadScenarios(storage);
     assert.equal(estimateWorkload(scenario.workload).total, before);
+  });
+
+  it('keeps planning assumptions and decision context coherent across the workflow', () => {
+    const workload = normalizeWorkload({
+      ...fullWorkload(),
+      budget: 250,
+      planning: { horizonMonths: 6, monthlyGrowthPercent: 4, contingencyPercent: 12 },
+      metadata: { owner: 'FinOps', costCenter: 'Platform', notes: 'Plan for launch growth.' },
+    });
+    const imported = parseImport(toJson(workload, 'Launch plan'));
+    assert.equal(imported.ok, true);
+    assert.deepEqual(imported.workload.planning, workload.planning);
+    assert.deepEqual(imported.workload.metadata, workload.metadata);
+
+    const forecast = buildForecast(imported.workload);
+    assert.equal(forecast.months.length, 6);
+    assert.ok(forecast.finalMonthTotal > forecast.baseMonthlyTotal);
+    assert.match(toForecastCsv(forecast), /Horizon total \(6 months\)/);
+
+    const storage = memoryStorage();
+    saveScenario(storage, 'Launch plan', imported.workload, {
+      tag: 'approved',
+      description: 'Capacity review approved.',
+    });
+    const [scenario] = loadScenarios(storage);
+    assert.equal(scenario.tag, 'approved');
+    assert.equal(scenario.description, 'Capacity review approved.');
+    assert.equal(compareForecasts(imported.workload, scenario.workload).horizonDifference, 0);
   });
 });
 

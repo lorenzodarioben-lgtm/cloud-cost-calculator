@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cloud-cost-calculator-v1';
+const CACHE_NAME = 'cloud-cost-calculator-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './src/compare.js',
   './src/estimate-name.js',
   './src/export.js',
+  './src/forecast.js',
   './src/pricing.js',
   './src/recommendations.js',
   './src/savings.js',

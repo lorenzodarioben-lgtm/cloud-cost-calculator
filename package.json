@@ -1,6 +1,6 @@
 {
   "name": "cloud-cost-calculator",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "A dependency-free AWS FinOps planning workbench: multi-service estimates, budget health, scenario comparison, and simplified sample pricing.",
   "type": "module",
   "private": true,

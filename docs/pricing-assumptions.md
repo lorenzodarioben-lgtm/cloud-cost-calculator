@@ -39,6 +39,8 @@ AWS service limits.
 | Input | Maximum |
 | --- | ---: |
 | Monthly budget | $10,000,000 |
+| Planning horizon / monthly growth / contingency reserve | 60 months / 20% per month / 50% of modeled cost |
+| Estimate owner / cost centre / review note | 80 / 60 / 1,000 characters |
 | EC2 instances / monthly runtime / hourly rate | 1,000 / 744 hours / $10 |
 | EBS volumes / GB per volume / GB-month rate | 100 / 16,384 GB / $10 |
 | S3 storage / storage rate / monthly requests / request rate per 1,000 | 1,000,000 GB / $10 / 10,000,000,000 / $1 |
@@ -46,6 +48,24 @@ AWS service limits.
 | RDS storage / storage rate | 16,384 GB / $10 |
 | Outbound data transfer / rate | 1,000,000 GB / $10 |
 | Other AWS services allowance | $1,000,000 / month |
+
+## Planning assumptions
+
+The planning forecast begins with the current calculated monthly total and
+compounds only the monthly growth percentage entered in the workspace. Month 1
+is the current estimate; later months use:
+
+`month n = current monthly total x (1 + monthly growth / 100)^(n - 1)`
+
+This is a transparent what-if projection, not an AWS pricing forecast or a
+prediction of consumption. The horizon is deliberately bounded to 60 months and
+the monthly growth assumption to 20% so corrupted imported/shared state cannot
+produce impractical values.
+
+The optional contingency reserve is a percentage applied to modeled service
+costs before budget, allocation, forecast, and export calculations. It is a
+visible planning buffer for uncertainty; it is not an AWS line item, discount,
+tax, or quote. Keep it at 0% when you do not intend to budget a reserve.
 
 ## Reference rates (us-east-1, factor 1.0)
 

@@ -24,7 +24,7 @@ You can also open `index.html` directly, or run a local static server (see
 
 ## Capabilities
 
-- **Five service models** with per-service enable/disable:
+- **Six service models** with per-service enable/disable:
   - EC2 compute (instance type, quantity, monthly hours, editable rate)
   - EBS storage (volume type, volume count, size per volume, editable rate)
   - S3 object storage (storage class, GB, request volume, editable rates)
@@ -37,14 +37,22 @@ You can also open `index.html` directly, or run a local static server (see
   remaining or overage, and healthy / watch / risk / over classification with an
   accessible progress bar, a text status label, and a transparent savings target
   when the estimate is over budget.
-- **Deterministic recommendations** based on the largest cost drivers.
+- **Planning profile:** a bounded 1-60 month horizon, monthly-growth assumption,
+  contingency reserve, and portable owner/cost-centre/review context.
+- **Forecast-aware recommendations and savings planning** that identify a later
+  budget crossing as well as today's budget gap.
 - **Cost allocation report** with ranked service shares and cumulative spend.
 - **Complete workload presets** (development, portfolio, production, data-heavy).
-- **Named scenarios** saved to local storage, with load, duplicate, rename, and delete.
-- **Scenario comparison** with per-service and total monthly/annual deltas.
+- **Named scenarios** saved to local storage, with decision status, notes,
+  filtering, load, duplicate, rename, and delete.
+- **Scenario comparison** with per-service/monthly/annual deltas and an honest
+  shared-horizon cash-flow summary.
 - **Accessible cost breakdown** donut chart with a text legend equivalent.
-- **Export / import / share:** named JSON/CSV downloads, guarded JSON import,
-  native sharing where supported, and a shareable URL that encodes the workload.
+- **Export / import / share:** named JSON/CSV and forecast-cash-flow downloads,
+  guarded JSON import, native sharing where supported, and a shareable URL that
+  encodes the workload.
+- **Print-ready reports** that retain planning assumptions and cash flow while
+  leaving editing controls off the page.
 - **Reversible reset:** restore the previous workload after resetting defaults.
 - **Light, dark, and system themes** with a persisted preference.
 
@@ -85,6 +93,7 @@ src/
   validation.js       numeric coercion / clamping primitives
   pricing.js          region-aware sample pricing catalogue
   calculator.js       estimateWorkload() + formatting + budget classification
+  forecast.js         bounded monthly compounding + shared-horizon comparisons
   allocation.js       ranked service cost shares + cumulative allocation
   savings.js          measured budget-gap and reduction-target planning
   recommendations.js  deterministic, estimate-driven advice
@@ -107,11 +116,14 @@ Every service turns its slice of the workload into one or more line items; the
 engine sums the enabled services into a monthly total.
 
 ```text
-monthly total   = sum of enabled service subtotals
-annual total    = monthly total × 12
-budget used %   = monthly total / budget × 100   (null when no budget)
-remaining       = budget - monthly total
-overage         = max(0, monthly total - budget)
+modeled monthly total = sum of enabled service subtotals
+contingency           = modeled monthly total x contingency percentage
+monthly total         = modeled monthly total + contingency
+annual total          = monthly total x 12
+budget used %         = monthly total / budget x 100   (null when no budget)
+remaining             = budget - monthly total
+overage               = max(0, monthly total - budget)
+month n forecast      = monthly total x (1 + monthly growth)^(n - 1)
 ```
 
 Budget health thresholds (percent of budget used): `healthy < 75 <= watch < 90
@@ -181,6 +193,9 @@ toggle, a progress bar with `aria-valuenow`/`aria-valuetext`, text status labels
   not independently sourced per region.
 - The optional other-services allowance is a manual planning placeholder, not a
   rate catalogue or a quote for unmodelled AWS products.
+- Forecasts compound user-supplied planning assumptions; they are not AWS price
+  predictions. A contingency reserve is an explicit planning buffer, not a
+  quoted service charge.
 
 ## Project structure
 
@@ -209,9 +224,9 @@ cloud-cost-calculator/
   form options.
 - **Accessibility:** WCAG-minded landmarks, focus states, non-colour status
   signalling, and reduced-motion support.
-- **Testing:** 145+ Node tests covering calculations, edge cases, storage,
-  scenario branching, allocation, savings planning, serialization, sharing,
-  and a full end-to-end workflow.
+- **Testing:** 175+ Node tests covering calculations, edge cases, planning
+  profiles, forecasts, contingency buffers, storage, scenario branching,
+  allocation, savings planning, serialization, sharing, and end-to-end flows.
 - **FinOps awareness:** budget health, cost-driver analysis, and scenario
   comparison framed the way a cloud engineer reasons about spend.
 

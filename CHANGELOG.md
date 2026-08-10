@@ -3,6 +3,30 @@
 All notable changes to this project are documented here. This project adheres to
 semantic-versioning-style headings.
 
+## 3.0.0 - Planning forecasts
+
+### Added
+
+- A portable planning profile with bounded horizon, monthly growth, contingency
+  reserve, and estimate owner/cost-centre/review context.
+- Transparent monthly cash-flow forecasts, forecast CSV export, and an
+  accessible shared-horizon summary in scenario comparisons.
+- Forecast-aware recommendations and savings targets that distinguish current
+  overages from a budget crossing later in the planning period.
+- Scenario decision status, short notes, filtering, and more scannable cards.
+- A print-ready estimate report that includes planning context and cash flow.
+
+### Changed
+
+- The estimate total, budget check, allocation, charts, and forecasts now make
+  an explicit contingency reserve visible rather than silently blending it into
+  modeled service cost.
+
+### Fixed
+
+- The offline app shell now caches the forecast module and uses a new cache
+  version, so existing installs receive the planning experience after update.
+
 ## Unreleased
 
 ### Added

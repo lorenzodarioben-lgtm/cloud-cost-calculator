@@ -17,11 +17,12 @@ single DOM-orchestration module.
                              │
                              v
  Engine      │  calculator.js  estimateWorkload() -> structured estimate
-             │  pricing.js      region-aware sample rate catalogue
+             │  forecast.js    bounded cash-flow projection and comparison
+             │  pricing.js     region-aware sample rate catalogue
                              │
              ┌───────────────┴───────────────────────────────┐
- Features    │ recommendations.js  charts.js  compare.js       │
-             │ scenarios.js  export.js  share.js  theme.js      │
+ Features    │ recommendations.js  savings.js  charts.js  compare.js       │
+             │ scenarios.js  export.js  share.js  theme.js                  │
              └───────────────────────────────────────────────┘
 ```
 
@@ -36,9 +37,19 @@ set of service configurations.
 
 ```js
 {
-  version: 1,
+  version: 2,
   region: 'us-east-1',
   budget: 15,
+  planning: {
+    horizonMonths: 12,
+    monthlyGrowthPercent: 0,
+    contingencyPercent: 0,
+  },
+  metadata: {
+    owner: '',
+    costCenter: '',
+    notes: '',
+  },
   services: {
     ec2:          { enabled, instanceType, quantity, hours, rate },
     ebs:          { enabled, volumeType, volumes, sizeGb, rate },
@@ -68,6 +79,7 @@ exporting, and comparison:
   lineItems: [{ service, serviceLabel, label, detail, amount }],
   serviceSubtotals: { [serviceId]: amount },   // enabled services only
   services: [{ id, label, amount, enabled }],  // all services (for charts)
+  baseTotal, contingencyAmount, contingencyPercent,
   total, annualTotal,
   budget, budgetUsedPercent, remaining, overage, overBudget,
   budgetStatus,  // 'no-budget' | 'healthy' | 'watch' | 'risk' | 'over'
@@ -87,18 +99,18 @@ automatically.
 1. The user edits a control; `app.js` reads the form into a workload.
 2. `estimateWorkload()` produces the estimate.
 3. `app.js` renders the total, line items, breakdown chart, budget health,
-   recommendations, savings target, and allocation report; it also refreshes
-   any active scenario comparison.
+   recommendations, savings target, allocation report, and forecast cash flow;
+   it also refreshes any active scenario comparison.
 4. The workload is persisted to local storage for the next visit.
 
 ## Persistence and portability
 
 - **Scenarios** (`scenarios.js`) use a versioned local-storage envelope with
-  bounded, de-duplicated entries, per-entry sanitization, and migration;
-  corrupt data degrades to an empty list.
+  bounded, de-duplicated entries, decision tags/notes, per-entry sanitization,
+  and migration; corrupt data degrades to an empty list.
 - **Export/import** (`export.js`) uses a versioned JSON envelope; import accepts
   an envelope or a bare workload and validates type, size, and shape before
-  applying.
+  applying. A separate CSV is derived from the pure forecast rows.
 - **Sharing** (`share.js`) encodes the workload as URL-safe base64; decoding is
   defensive and yields `null` for tampered state. Native sharing falls back to
   a copyable link when unavailable.
@@ -107,3 +119,13 @@ automatically.
 
 All three funnel back through `normalizeWorkload()`, so no external input can put
 the app into an invalid state.
+
+## Planning projection
+
+`buildForecast(workload)` starts from the already-calculated monthly total
+(including any explicit contingency reserve), then compounds only the
+user-entered monthly-growth assumption. It returns transparent rows for each
+month, a horizon total, final-month run rate, and budget state. It does not call
+AWS or claim to forecast pricing. `compareForecasts()` uses only the shortest
+shared horizon when saved scenarios disagree, preventing a misleading 12-month
+versus 24-month total comparison.

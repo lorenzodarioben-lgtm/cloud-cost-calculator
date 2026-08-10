@@ -39,6 +39,20 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] An over-budget estimate shows exact monthly, annual, and daily savings
   targets; an under-budget estimate reports headroom instead.
 
+## Planning profile and forecast
+
+- [ ] Changing horizon, monthly growth, or contingency immediately changes the
+  forecast and persists after reload.
+- [ ] A contingency reserve is shown separately from modeled service costs and
+  is included in the total, budget check, allocation, export, and forecast.
+- [ ] With growth that crosses a budget later, recommendations and savings
+  planning name the first crossing month and the final-month/cumulative gap.
+- [ ] Forecast CSV has a row for each month, signed budget differences, and a
+  horizon-total row; a zero budget leaves the difference blank rather than
+  inventing one.
+- [ ] Owner, cost centre, and review note appear in the result context only
+  when supplied and round-trip through JSON, local storage, and shared links.
+
 ## Cost breakdown
 
 - [ ] The donut and legend show each enabled service's share and amount.
@@ -49,6 +63,10 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 ## Scenarios
 
 - [ ] Saving names the scenario, shows its monthly total, and hides the empty state.
+- [ ] Decision status and note save with the scenario, appear on its card, and
+  survive duplicate, reload, and JSON-safe workload changes.
+- [ ] Filtering by decision status changes only the visible cards; comparison
+  targets still include all saved scenarios.
 - [ ] Load restores a saved workload; Duplicate creates a separately named copy;
   Rename and Delete work.
 - [ ] Reloading the page does not break the calculator with saved state present.
@@ -59,11 +77,14 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 
 - [ ] Selecting a saved scenario shows per-service and total monthly/annual deltas.
 - [ ] The summary states which side is cheaper; equal totals are handled.
+- [ ] The forecast summary uses the shared planning horizon and explicitly
+  warns when the two scenarios use different horizons.
 - [ ] The comparison table stacks into cards on a narrow screen.
 
 ## Export, import, share
 
 - [ ] Export JSON and Export CSV download files with readable names.
+- [ ] Export forecast CSV downloads the projected monthly cash flow.
 - [ ] Importing an exported JSON file restores the workload.
 - [ ] Importing malformed JSON shows an error, not a crash.
 - [ ] Importing a non-JSON or file larger than 1 MB shows a clear error before
@@ -75,6 +96,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] An imported or shared workload with unknown region/service option ids
   falls back to supported form selections without breaking the UI.
 - [ ] Reset defaults exposes Undo reset and restores the exact prior workload.
+- [ ] Print report uses a light, uncluttered page that includes estimate context,
+  line items, allocation, and all forecast months without controls.
 
 ## Theme and reduced motion
 
