@@ -30,7 +30,7 @@ import { buildFilename, parseImport, toCsv, toForecastCsv, toJson, validateImpor
 import { buildShareUrl, canUseWebShare, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
-import { allocateSavingsTarget, buildSavingsPlan } from './savings.js';
+import { allocateSavingsTarget, buildForecastSavingsPlan, buildSavingsPlan } from './savings.js';
 import { allocationSummary, buildAllocationRows } from './allocation.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import {
@@ -87,6 +87,7 @@ const resultCard = document.querySelector('[data-result-card]');
 const lineItems = document.querySelector('[data-line-items]');
 const totalOutput = document.querySelector('[data-total]');
 const annualOutput = document.querySelector('[data-annual]');
+const contingencySummary = document.querySelector('[data-contingency-summary]');
 const estimateUpdate = document.querySelector('[data-estimate-update]');
 const statusBadge = document.querySelector('[data-status-badge]');
 const budgetPercentOutput = document.querySelector('[data-budget-percent]');
@@ -513,8 +514,9 @@ function renderForecast(forecast) {
   });
 }
 
-function renderSavingsPlan(estimate) {
+function renderSavingsPlan(estimate, forecast) {
   const plan = buildSavingsPlan(estimate);
+  const forecastPlan = buildForecastSavingsPlan(forecast);
   savingsTargets.replaceChildren();
 
   if (plan.status === 'no-budget') {
@@ -523,6 +525,17 @@ function renderSavingsPlan(estimate) {
   }
 
   if (plan.status === 'within') {
+    if (forecastPlan.status === 'crosses-budget') {
+      savingsSummary.textContent = `Today has ${formatUsd(plan.headroom)} of monthly headroom, but the forecast first exceeds budget in month ${forecastPlan.firstOverBudgetMonth}.`;
+      const finalTarget = document.createElement('li');
+      finalTarget.className = 'savings-target';
+      finalTarget.textContent = `By the final month, close a ${formatUsd(forecastPlan.finalMonthGap)}/mo gap.`;
+      const horizonTarget = document.createElement('li');
+      horizonTarget.className = 'savings-target';
+      horizonTarget.textContent = `${formatUsd(forecastPlan.horizonOverage)} of cumulative pressure appears across the forecast.`;
+      savingsTargets.append(finalTarget, horizonTarget);
+      return;
+    }
     savingsSummary.textContent = `No reduction needed. This estimate has ${formatUsd(plan.headroom)} of monthly headroom.`;
     return;
   }
@@ -591,11 +604,15 @@ function render() {
 
   renderLineItems(estimate);
   totalOutput.textContent = formatUsd(estimate.total);
+  contingencySummary.hidden = estimate.contingencyAmount <= 0;
+  contingencySummary.textContent = estimate.contingencyAmount > 0
+    ? `Includes a ${formatPercent(estimate.contingencyPercent)} contingency reserve (${formatUsd(estimate.contingencyAmount)}/mo) on top of ${formatUsd(estimate.baseTotal)} in modeled costs.`
+    : '';
   resultCard.dataset.status = estimate.budgetStatus;
   renderBreakdown(estimate);
   renderBudgetHealth(estimate);
   renderRecommendations(estimate, forecast);
-  renderSavingsPlan(estimate);
+  renderSavingsPlan(estimate, forecast);
   renderAllocation(estimate);
   renderForecast(forecast);
   regionTag.textContent = region.id;
