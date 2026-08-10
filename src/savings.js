@@ -31,6 +31,37 @@ export function buildSavingsPlan(estimate) {
 }
 
 /**
+ * Describe the reduction pressure that appears later in a forecast. This is
+ * kept separate from today's savings target: the first shows the present gap,
+ * while this one makes a future budget crossing concrete without pretending
+ * the same reduction can be achieved automatically.
+ */
+export function buildForecastSavingsPlan(forecast) {
+  const budget = amount(forecast?.budget);
+  const months = Array.isArray(forecast?.months) ? forecast.months : [];
+  const overages = budget > 0
+    ? months.map((month) => Math.max(0, amount(month?.amount) - budget))
+    : [];
+  const firstOverBudgetIndex = overages.findIndex((overage) => overage > 0);
+  const finalMonthTotal = amount(forecast?.finalMonthTotal);
+  const finalMonthGap = budget > 0 ? Math.max(0, finalMonthTotal - budget) : 0;
+
+  return {
+    status: budget === 0
+      ? 'no-budget'
+      : firstOverBudgetIndex >= 0
+        ? 'crosses-budget'
+        : 'within-horizon',
+    budget,
+    firstOverBudgetMonth: firstOverBudgetIndex >= 0 ? firstOverBudgetIndex + 1 : null,
+    monthsOverBudget: overages.filter((overage) => overage > 0).length,
+    horizonOverage: overages.reduce((total, overage) => total + overage, 0),
+    finalMonthTotal,
+    finalMonthGap,
+  };
+}
+
+/**
  * Allocate the required monthly reduction across the largest cost drivers.
  * The output is a planning aid: it never assumes a particular service can
  * actually be reduced by the suggested amount.
@@ -41,7 +72,7 @@ export function allocateSavingsTarget(estimate) {
   const drivers = Array.isArray(estimate?.services) ? estimate.services : [];
 
   return drivers
-    .filter((service) => service?.enabled && amount(service.amount) > 0)
+    .filter((service) => service?.id !== 'contingency' && service?.enabled && amount(service.amount) > 0)
     .slice()
     .sort((a, b) => amount(b.amount) - amount(a.amount))
     .map((service) => {
