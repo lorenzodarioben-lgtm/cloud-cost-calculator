@@ -27,6 +27,9 @@ export const LIMITS = Object.freeze({
   planningHorizonMonths: 60,
   monthlyGrowthPercent: 20,
   contingencyPercent: 50,
+  rateVariancePercent: 50,
+  commitmentCoveragePercent: 100,
+  commitmentDiscountPercent: 80,
   metadataOwnerLength: 80,
   metadataCostCenterLength: 60,
   metadataNotesLength: 1_000,
@@ -53,7 +56,7 @@ export const LIMITS = Object.freeze({
 const RDS_ENGINE_IDS = new Set(['postgres', 'mysql', 'mariadb', 'sqlserver', 'oracle']);
 
 /** Bumped whenever the persisted workload shape changes in a breaking way. */
-export const WORKLOAD_VERSION = 2;
+export const WORKLOAD_VERSION = 3;
 
 /** Build a fresh default workload (EC2 + EBS enabled, matching the demo estimate). */
 export function createDefaultWorkload() {
@@ -65,6 +68,13 @@ export function createDefaultWorkload() {
       horizonMonths: 12,
       monthlyGrowthPercent: 0,
       contingencyPercent: 0,
+      rateVariancePercent: 0,
+    },
+    optimization: {
+      ec2CoveragePercent: 0,
+      ec2DiscountPercent: 0,
+      rdsCoveragePercent: 0,
+      rdsDiscountPercent: 0,
     },
     metadata: {
       owner: '',
@@ -134,6 +144,7 @@ export function normalizeWorkload(raw) {
     region,
     budget: clampRange(source.budget, 0, LIMITS.budget, defaults.budget),
     planning: normalizePlanning(source.planning, defaults.planning),
+    optimization: normalizeOptimization(source.optimization, defaults.optimization),
     metadata: normalizeMetadata(source.metadata),
     services: {
       ec2: normalizeEc2(services.ec2, defaults.services.ec2, region),
@@ -233,6 +244,43 @@ function normalizePlanning(raw, fallback) {
       0,
       LIMITS.contingencyPercent,
       fallback.contingencyPercent,
+    ),
+    rateVariancePercent: clampRange(
+      source.rateVariancePercent,
+      0,
+      LIMITS.rateVariancePercent,
+      fallback.rateVariancePercent,
+    ),
+  };
+}
+
+/** Normalize optional commitment coverage and discount assumptions per service. */
+function normalizeOptimization(raw, fallback) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ec2CoveragePercent: clampRange(
+      source.ec2CoveragePercent,
+      0,
+      LIMITS.commitmentCoveragePercent,
+      fallback.ec2CoveragePercent,
+    ),
+    ec2DiscountPercent: clampRange(
+      source.ec2DiscountPercent,
+      0,
+      LIMITS.commitmentDiscountPercent,
+      fallback.ec2DiscountPercent,
+    ),
+    rdsCoveragePercent: clampRange(
+      source.rdsCoveragePercent,
+      0,
+      LIMITS.commitmentCoveragePercent,
+      fallback.rdsCoveragePercent,
+    ),
+    rdsDiscountPercent: clampRange(
+      source.rdsDiscountPercent,
+      0,
+      LIMITS.commitmentDiscountPercent,
+      fallback.rdsDiscountPercent,
     ),
   };
 }

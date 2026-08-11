@@ -16,12 +16,19 @@ describe('createDefaultWorkload', () => {
     assert.equal(workload.version, WORKLOAD_VERSION);
     assert.equal(workload.services.ec2.enabled, true);
     assert.equal(workload.services.ebs.enabled, true);
+    assert.deepEqual(workload.optimization, {
+      ec2CoveragePercent: 0,
+      ec2DiscountPercent: 0,
+      rdsCoveragePercent: 0,
+      rdsDiscountPercent: 0,
+    });
     assert.equal(typeof workload.region, 'string');
     assert.ok(workload.budget > 0);
     assert.deepEqual(workload.planning, {
       horizonMonths: 12,
       monthlyGrowthPercent: 0,
       contingencyPercent: 0,
+      rateVariancePercent: 0,
     });
     assert.deepEqual(workload.metadata, { owner: '', costCenter: '', notes: '' });
   });
@@ -169,6 +176,7 @@ describe('normalizeWorkload', () => {
         horizonMonths: '18.7',
         monthlyGrowthPercent: '2.5',
         contingencyPercent: '8',
+        rateVariancePercent: '6',
       },
       metadata: {
         owner: '  Platform   team ',
@@ -181,6 +189,7 @@ describe('normalizeWorkload', () => {
       horizonMonths: 19,
       monthlyGrowthPercent: 2.5,
       contingencyPercent: 8,
+      rateVariancePercent: 6,
     });
     assert.deepEqual(workload.metadata, {
       owner: 'Platform team',
@@ -209,6 +218,26 @@ describe('normalizeWorkload', () => {
     assert.equal(workload.metadata.owner.length, LIMITS.metadataOwnerLength);
     assert.equal(workload.metadata.costCenter, '');
     assert.equal(workload.metadata.notes, '');
+  });
+
+  it('normalizes bounded commitment and rate-risk assumptions', () => {
+    const workload = normalizeWorkload({
+      planning: { rateVariancePercent: 999 },
+      optimization: {
+        ec2CoveragePercent: 150,
+        ec2DiscountPercent: 95,
+        rdsCoveragePercent: -4,
+        rdsDiscountPercent: '20',
+      },
+    });
+
+    assert.equal(workload.planning.rateVariancePercent, LIMITS.rateVariancePercent);
+    assert.deepEqual(workload.optimization, {
+      ec2CoveragePercent: 100,
+      ec2DiscountPercent: 80,
+      rdsCoveragePercent: 0,
+      rdsDiscountPercent: 20,
+    });
   });
 });
 
