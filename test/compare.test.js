@@ -3,13 +3,14 @@ import { describe, it } from 'node:test';
 import { estimateWorkload } from '../src/calculator.js';
 import { compareEstimates } from '../src/compare.js';
 
-function onlyEc2(hours, rate) {
+function onlyEc2(hours, rate, optimization = {}) {
   return estimateWorkload({
     budget: 100,
     services: {
       ec2: { enabled: true, instanceType: 't3.micro', quantity: 1, hours, rate },
       ebs: { enabled: false },
     },
+    optimization,
   });
 }
 
@@ -67,5 +68,22 @@ describe('compareEstimates', () => {
     assert.equal(ebsRow.other, 10);
     assert.equal(ebsRow.diff, 10);
     assert.equal(ebsRow.percent, null); // active baseline zero
+  });
+
+  it('separates gross spend differences from commitment-assumption differences', () => {
+    const active = onlyEc2(100, 1, {
+      ec2CoveragePercent: 100,
+      ec2DiscountPercent: 20,
+      rdsCoveragePercent: 0,
+      rdsDiscountPercent: 0,
+    });
+    const other = onlyEc2(100, 1);
+    const result = compareEstimates(active, other);
+
+    assert.equal(result.grossMonthlyDiff, 0);
+    assert.equal(result.commitmentSavingsDiff, -20);
+    assert.equal(result.active.commitmentSavings, 20);
+    assert.equal(result.other.commitmentSavings, 0);
+    assert.equal(result.monthlyDiff, 20);
   });
 });

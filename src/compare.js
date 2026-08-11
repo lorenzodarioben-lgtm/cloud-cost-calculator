@@ -43,6 +43,10 @@ export function compareEstimates(active, other) {
   const monthlyDiff = other.total - active.total;
   const annualDiff = other.annualTotal - active.annualTotal;
   const monthlyPercent = active.total > 0 ? (monthlyDiff / active.total) * 100 : null;
+  const activeGrossTotal = Number.isFinite(active.grossTotal) ? active.grossTotal : active.total;
+  const otherGrossTotal = Number.isFinite(other.grossTotal) ? other.grossTotal : other.total;
+  const activeCommitmentSavings = Number.isFinite(active.commitmentSavings) ? active.commitmentSavings : 0;
+  const otherCommitmentSavings = Number.isFinite(other.commitmentSavings) ? other.commitmentSavings : 0;
 
   let cheaper = 'equal';
   if (other.total < active.total) {
@@ -53,11 +57,23 @@ export function compareEstimates(active, other) {
 
   return {
     services,
-    active: { total: active.total, annual: active.annualTotal },
-    other: { total: other.total, annual: other.annualTotal },
+    active: {
+      total: active.total,
+      annual: active.annualTotal,
+      grossTotal: activeGrossTotal,
+      commitmentSavings: activeCommitmentSavings,
+    },
+    other: {
+      total: other.total,
+      annual: other.annualTotal,
+      grossTotal: otherGrossTotal,
+      commitmentSavings: otherCommitmentSavings,
+    },
     monthlyDiff,
     annualDiff,
     monthlyPercent,
+    grossMonthlyDiff: otherGrossTotal - activeGrossTotal,
+    commitmentSavingsDiff: otherCommitmentSavings - activeCommitmentSavings,
     cheaper,
   };
 }
