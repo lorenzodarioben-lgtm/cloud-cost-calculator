@@ -508,6 +508,30 @@ label {
   line-height: 1.5;
 }
 
+.planning-subsection {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.planning-subsection h5,
+.planning-subsection p {
+  margin: 0;
+}
+
+.planning-subsection h5 {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+
+.planning-subsection p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 input,
 select {
   width: 100%;

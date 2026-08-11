@@ -81,6 +81,11 @@ const budgetInput = document.querySelector('#budget');
 const planningHorizonInput = document.querySelector('#planning-horizon');
 const monthlyGrowthInput = document.querySelector('#monthly-growth');
 const contingencyInput = document.querySelector('#contingency-percent');
+const rateVarianceInput = document.querySelector('#rate-variance-percent');
+const ec2CoverageInput = document.querySelector('#ec2-coverage-percent');
+const ec2DiscountInput = document.querySelector('#ec2-discount-percent');
+const rdsCoverageInput = document.querySelector('#rds-coverage-percent');
+const rdsDiscountInput = document.querySelector('#rds-discount-percent');
 const ownerInput = document.querySelector('#estimate-owner');
 const costCenterInput = document.querySelector('#cost-center');
 const notesInput = document.querySelector('#estimate-notes');
@@ -185,6 +190,11 @@ const NUMERIC_INPUT_LIMITS = new Map([
   [planningHorizonInput, LIMITS.planningHorizonMonths],
   [monthlyGrowthInput, LIMITS.monthlyGrowthPercent],
   [contingencyInput, LIMITS.contingencyPercent],
+  [rateVarianceInput, LIMITS.rateVariancePercent],
+  [ec2CoverageInput, LIMITS.commitmentCoveragePercent],
+  [ec2DiscountInput, LIMITS.commitmentDiscountPercent],
+  [rdsCoverageInput, LIMITS.commitmentCoveragePercent],
+  [rdsDiscountInput, LIMITS.commitmentDiscountPercent],
 ]);
 
 /** Optional services that can be toggled on/off from their section header. */
@@ -337,6 +347,13 @@ function readWorkload() {
       horizonMonths: planningHorizonInput.value,
       monthlyGrowthPercent: monthlyGrowthInput.value,
       contingencyPercent: contingencyInput.value,
+      rateVariancePercent: rateVarianceInput.value,
+    },
+    optimization: {
+      ec2CoveragePercent: ec2CoverageInput.value,
+      ec2DiscountPercent: ec2DiscountInput.value,
+      rdsCoveragePercent: rdsCoverageInput.value,
+      rdsDiscountPercent: rdsDiscountInput.value,
     },
     metadata: {
       owner: ownerInput.value,
@@ -427,6 +444,11 @@ function writeWorkload(workload) {
   planningHorizonInput.value = normalized.planning.horizonMonths;
   monthlyGrowthInput.value = normalized.planning.monthlyGrowthPercent;
   contingencyInput.value = normalized.planning.contingencyPercent;
+  rateVarianceInput.value = normalized.planning.rateVariancePercent;
+  ec2CoverageInput.value = normalized.optimization.ec2CoveragePercent;
+  ec2DiscountInput.value = normalized.optimization.ec2DiscountPercent;
+  rdsCoverageInput.value = normalized.optimization.rdsCoveragePercent;
+  rdsDiscountInput.value = normalized.optimization.rdsDiscountPercent;
   ownerInput.value = normalized.metadata.owner;
   costCenterInput.value = normalized.metadata.costCenter;
   notesInput.value = normalized.metadata.notes;
