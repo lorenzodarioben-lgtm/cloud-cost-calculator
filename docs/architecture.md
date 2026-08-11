@@ -37,13 +37,20 @@ set of service configurations.
 
 ```js
 {
-  version: 2,
+  version: 3,
   region: 'us-east-1',
   budget: 15,
   planning: {
     horizonMonths: 12,
     monthlyGrowthPercent: 0,
     contingencyPercent: 0,
+    rateVariancePercent: 0,
+  },
+  optimization: {
+    ec2CoveragePercent: 0,
+    ec2DiscountPercent: 0,
+    rdsCoveragePercent: 0,
+    rdsDiscountPercent: 0,
   },
   metadata: {
     owner: '',
@@ -76,9 +83,10 @@ exporting, and comparison:
 ```js
 {
   region, currency,
-  lineItems: [{ service, serviceLabel, label, detail, amount }],
-  serviceSubtotals: { [serviceId]: amount },   // enabled services only
-  services: [{ id, label, amount, enabled }],  // all services (for charts)
+  lineItems: [{ service, serviceLabel, label, detail, grossAmount, commitmentSavings, amount }],
+  serviceSubtotals: { [serviceId]: amount },   // net enabled services only
+  services: [{ id, label, grossAmount, commitmentSavings, amount, enabled }],
+  grossBaseTotal, grossTotal, commitmentSavings,
   baseTotal, contingencyAmount, contingencyPercent,
   total, annualTotal,
   budget, budgetUsedPercent, remaining, overage, overBudget,
@@ -98,9 +106,9 @@ automatically.
 
 1. The user edits a control; `app.js` reads the form into a workload.
 2. `estimateWorkload()` produces the estimate.
-3. `app.js` renders the total, line items, breakdown chart, budget health,
-   recommendations, savings target, allocation report, and forecast cash flow;
-   it also refreshes any active scenario comparison.
+3. `app.js` renders the total, commitment impact, breakdown chart, budget health,
+   recommendations, savings target, allocation report, forecast cash flow, rate
+   envelope, and decision-readiness checks; it also refreshes active comparisons.
 4. The workload is persisted to local storage for the next visit.
 
 ## Persistence and portability
@@ -110,7 +118,7 @@ automatically.
   and migration; corrupt data degrades to an empty list.
 - **Export/import** (`export.js`) uses a versioned JSON envelope; import accepts
   an envelope or a bare workload and validates type, size, and shape before
-  applying. A separate CSV is derived from the pure forecast rows.
+  applying. Estimate, forecast, and sensitivity CSVs are derived from pure rows.
 - **Sharing** (`share.js`) encodes the workload as URL-safe base64; decoding is
   defensive and yields `null` for tampered state. Native sharing falls back to
   a copyable link when unavailable.
@@ -129,3 +137,14 @@ month, a horizon total, final-month run rate, and budget state. It does not call
 AWS or claim to forecast pricing. `compareForecasts()` uses only the shortest
 shared horizon when saved scenarios disagree, preventing a misleading 12-month
 versus 24-month total comparison.
+
+## Commitment, sensitivity, and readiness
+
+`commitments.js` keeps EC2 and RDS commitment assumptions explicit. A savings
+input is always calculated as a blended what-if: eligible gross cost multiplied
+by coverage and the covered-cost discount. `risk.js` carries a bounded
+low/base/high rate variance through the monthly plan and forecast without
+mutating sample pricing. `readiness.js` reports individual `ready`, `attention`,
+and `info` checks for review context, budget, contingency, sensitivity,
+forecast budget behaviour, and commitment evidence. It intentionally returns no
+composite score.

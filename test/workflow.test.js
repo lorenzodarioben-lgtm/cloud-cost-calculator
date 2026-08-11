@@ -8,9 +8,11 @@ import {
   presetWorkload,
   setBudget,
 } from '../src/state.js';
-import { compareEstimates } from '../src/compare.js';
-import { toForecastCsv, toJson, parseImport } from '../src/export.js';
+import { compareEstimates, comparePlanningPolicies } from '../src/compare.js';
+import { toForecastCsv, toJson, toSensitivityCsv, parseImport } from '../src/export.js';
 import { buildForecast, compareForecasts } from '../src/forecast.js';
+import { buildDecisionReadiness } from '../src/readiness.js';
+import { buildRateSensitivity } from '../src/risk.js';
 import { encodeState, decodeState } from '../src/share.js';
 import { saveScenario, loadScenarios } from '../src/scenarios.js';
 
@@ -109,18 +111,32 @@ describe('cross-module round-trips preserve the estimate', () => {
     const workload = normalizeWorkload({
       ...fullWorkload(),
       budget: 250,
-      planning: { horizonMonths: 6, monthlyGrowthPercent: 4, contingencyPercent: 12 },
+      planning: { horizonMonths: 6, monthlyGrowthPercent: 4, contingencyPercent: 12, rateVariancePercent: 10 },
+      optimization: {
+        ec2CoveragePercent: 80,
+        ec2DiscountPercent: 20,
+        rdsCoveragePercent: 50,
+        rdsDiscountPercent: 15,
+      },
       metadata: { owner: 'FinOps', costCenter: 'Platform', notes: 'Plan for launch growth.' },
     });
     const imported = parseImport(toJson(workload, 'Launch plan'));
     assert.equal(imported.ok, true);
     assert.deepEqual(imported.workload.planning, workload.planning);
+    assert.deepEqual(imported.workload.optimization, workload.optimization);
     assert.deepEqual(imported.workload.metadata, workload.metadata);
 
     const forecast = buildForecast(imported.workload);
     assert.equal(forecast.months.length, 6);
     assert.ok(forecast.finalMonthTotal > forecast.baseMonthlyTotal);
     assert.match(toForecastCsv(forecast), /Horizon total \(6 months\)/);
+    assert.ok(forecast.horizonCommitmentSavings > 0);
+
+    const sensitivity = buildRateSensitivity(imported.workload);
+    assert.equal(sensitivity.base.total, estimateWorkload(imported.workload).total);
+    assert.ok(sensitivity.high.total > sensitivity.base.total);
+    assert.match(toSensitivityCsv(sensitivity), /Higher-rate case/);
+    assert.equal(buildDecisionReadiness(imported.workload).attentionCount, 0);
 
     const storage = memoryStorage();
     saveScenario(storage, 'Launch plan', imported.workload, {
@@ -131,6 +147,7 @@ describe('cross-module round-trips preserve the estimate', () => {
     assert.equal(scenario.tag, 'approved');
     assert.equal(scenario.description, 'Capacity review approved.');
     assert.equal(compareForecasts(imported.workload, scenario.workload).horizonDifference, 0);
+    assert.equal(comparePlanningPolicies(imported.workload, scenario.workload).changed, false);
   });
 });
 

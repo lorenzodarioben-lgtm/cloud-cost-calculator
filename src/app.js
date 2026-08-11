@@ -36,6 +36,7 @@ import { allocateSavingsTarget, buildForecastSavingsPlan, buildSavingsPlan } fro
 import { allocationSummary, buildAllocationRows, commitmentAllocationSummary } from './allocation.js';
 import { summarizeCommitmentPolicy } from './commitments.js';
 import { buildRateSensitivity, buildRateSensitivityForecast } from './risk.js';
+import { buildDecisionReadiness } from './readiness.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import {
   DEFAULT_REGION,
@@ -130,6 +131,8 @@ const riskLowOutput = document.querySelector('[data-risk-low]');
 const riskBaseOutput = document.querySelector('[data-risk-base]');
 const riskHighOutput = document.querySelector('[data-risk-high]');
 const riskRows = document.querySelector('[data-risk-rows]');
+const readinessSummaryOutput = document.querySelector('[data-readiness-summary]');
+const readinessChecks = document.querySelector('[data-readiness-checks]');
 const breakdownBody = document.querySelector('[data-breakdown-body]');
 const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
 const breakdownChart = document.querySelector('[data-breakdown-chart]');
@@ -657,6 +660,30 @@ function renderRateSensitivity(sensitivity, sensitivityForecast) {
   });
 }
 
+function renderDecisionReadiness(workload) {
+  const readiness = buildDecisionReadiness(workload);
+  readinessSummaryOutput.textContent = readiness.attentionCount > 0
+    ? `${readiness.attentionCount} review ${readiness.attentionCount === 1 ? 'item needs' : 'items need'} attention. These are explicit checks, not a composite score.`
+    : 'All decision checks are stated. Keep the assumptions and evidence current as the plan changes.';
+
+  readinessChecks.replaceChildren();
+  readiness.checks.forEach((item) => {
+    const row = document.createElement('li');
+    row.dataset.status = item.status;
+    const status = document.createElement('span');
+    status.className = 'readiness-status';
+    status.textContent = item.status === 'ready' ? 'Ready' : item.status === 'attention' ? 'Attention' : 'Info';
+    const content = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = item.label;
+    const detail = document.createElement('p');
+    detail.textContent = item.detail;
+    content.append(title, detail);
+    row.append(status, content);
+    readinessChecks.append(row);
+  });
+}
+
 function renderSavingsPlan(estimate, forecast) {
   const plan = buildSavingsPlan(estimate);
   const forecastPlan = buildForecastSavingsPlan(forecast);
@@ -763,6 +790,7 @@ function render() {
   renderAllocation(estimate);
   renderForecast(forecast);
   renderRateSensitivity(sensitivity, sensitivityForecast);
+  renderDecisionReadiness(workload);
   regionTag.textContent = region.id;
   noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
 

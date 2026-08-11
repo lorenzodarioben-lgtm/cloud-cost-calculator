@@ -1479,6 +1479,61 @@ button.danger:hover {
   color: var(--over);
 }
 
+.readiness-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readiness-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.readiness-list strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.87rem;
+}
+
+.readiness-list p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.readiness-status {
+  min-width: 68px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.readiness-list li[data-status="ready"] .readiness-status {
+  border-color: color-mix(in srgb, var(--ok) 55%, var(--border));
+  color: var(--ok);
+}
+
+.readiness-list li[data-status="attention"] .readiness-status {
+  border-color: color-mix(in srgb, var(--over) 55%, var(--border));
+  color: var(--over);
+}
+
 .forecast-details {
   border-top: 1px solid var(--border);
 }

@@ -45,11 +45,17 @@ Run through this before publishing changes. Pair it with `npm run validate`.
   forecast and persists after reload.
 - [ ] A contingency reserve is shown separately from modeled service costs and
   is included in the total, budget check, allocation, export, and forecast.
+- [ ] EC2/RDS commitment coverage and covered-cost discounts show gross, modeled
+  saving, and commitment-adjusted totals without changing non-eligible services.
+- [ ] Rate sensitivity shows low/base/high monthly cases and names the high-case
+  forecast budget crossing when one exists.
+- [ ] The decision-readiness panel has explicit Ready, Attention, and Info rows;
+  it never presents a composite readiness score.
 - [ ] With growth that crosses a budget later, recommendations and savings
   planning name the first crossing month and the final-month/cumulative gap.
-- [ ] Forecast CSV has a row for each month, signed budget differences, and a
-  horizon-total row; a zero budget leaves the difference blank rather than
-  inventing one.
+- [ ] Forecast CSV has a row for each month, separate gross/net commitment values,
+  signed budget differences, and a horizon-total row; a zero budget leaves the
+  difference blank rather than inventing one.
 - [ ] Owner, cost centre, and review note appear in the result context only
   when supplied and round-trip through JSON, local storage, and shared links.
 
@@ -79,12 +85,15 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] The summary states which side is cheaper; equal totals are handled.
 - [ ] The forecast summary uses the shared planning horizon and explicitly
   warns when the two scenarios use different horizons.
+- [ ] The comparison names any difference in commitment policy or rate sensitivity
+  separately from workload cost differences.
 - [ ] The comparison table stacks into cards on a narrow screen.
 
 ## Export, import, share
 
 - [ ] Export JSON and Export CSV download files with readable names.
 - [ ] Export forecast CSV downloads the projected monthly cash flow.
+- [ ] Export sensitivity CSV downloads the low/base/high cases with honest budget states.
 - [ ] Importing an exported JSON file restores the workload.
 - [ ] Importing malformed JSON shows an error, not a crash.
 - [ ] Importing a non-JSON or file larger than 1 MB shows a clear error before

@@ -67,6 +67,25 @@ costs before budget, allocation, forecast, and export calculations. It is a
 visible planning buffer for uncertainty; it is not an AWS line item, discount,
 tax, or quote. Keep it at 0% when you do not intend to budget a reserve.
 
+## Commitment and rate-sensitivity assumptions
+
+EC2 compute and RDS instance cost can optionally include a user-entered blended
+commitment what-if. The model keeps gross cost, commitment saving, and net cost
+separate:
+
+`modeled saving = eligible gross cost x coverage percentage x covered-cost discount percentage`
+
+Coverage is bounded from 0-100%; the discount applied to covered cost is bounded
+from 0-80%. These are planning inputs only: the app does not validate AWS
+eligibility, fetch terms, recommend a purchase, or present the result as a
+quote. EBS, S3, data transfer, and manual allowances are not commitment-eligible
+in this model.
+
+The optional rate-sensitivity field applies the same bounded percentage above
+and below the commitment-adjusted monthly plan. It produces low, base, and high
+cases and a corresponding forecast stress view; it does not change the bundled
+sample rates or predict a future AWS price.
+
 ## Reference rates (us-east-1, factor 1.0)
 
 ### EC2 compute (Linux/Unix, on-demand, USD/hour)

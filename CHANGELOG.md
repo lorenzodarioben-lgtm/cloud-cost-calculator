@@ -3,6 +3,29 @@
 All notable changes to this project are documented here. This project adheres to
 semantic-versioning-style headings.
 
+## 4.0.0 - Decision resilience
+
+### Added
+
+- Explicit EC2 and RDS commitment coverage/discount assumptions with gross,
+  modeled-saving, and net-cost evidence across estimates, forecasts, exports,
+  scenarios, and comparisons.
+- A bounded low/base/high rate-sensitivity envelope, a forecast stress view, and
+  a CSV export for review evidence.
+- A non-scored decision-readiness checklist covering review context, budget,
+  contingency, rate sensitivity, forecast budget behaviour, and commitment evidence.
+
+### Changed
+
+- Scenario cards and comparisons now make commitment-policy and rate-sensitivity
+  differences visible instead of leaving them implicit in a total-cost delta.
+- Forecast CSVs now keep gross, commitment-saving, and net-cost values distinct.
+
+### Fixed
+
+- The offline app shell caches the commitment, risk, and readiness modules and
+  uses a new cache version so updated installs receive the complete V4 workspace.
+
 ## 3.0.0 - Planning forecasts
 
 ### Added
