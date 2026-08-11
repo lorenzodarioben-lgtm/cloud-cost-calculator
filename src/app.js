@@ -33,7 +33,7 @@ import { buildShareUrl, canUseWebShare, hasShareParam, parseShareParam } from '.
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
 import { allocateSavingsTarget, buildForecastSavingsPlan, buildSavingsPlan } from './savings.js';
-import { allocationSummary, buildAllocationRows } from './allocation.js';
+import { allocationSummary, buildAllocationRows, commitmentAllocationSummary } from './allocation.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import {
   DEFAULT_REGION,
@@ -95,6 +95,11 @@ const lineItems = document.querySelector('[data-line-items]');
 const totalOutput = document.querySelector('[data-total]');
 const annualOutput = document.querySelector('[data-annual]');
 const contingencySummary = document.querySelector('[data-contingency-summary]');
+const commitmentImpact = document.querySelector('[data-commitment-impact]');
+const commitmentGrossOutput = document.querySelector('[data-commitment-gross]');
+const commitmentSavingsOutput = document.querySelector('[data-commitment-savings]');
+const commitmentNetOutput = document.querySelector('[data-commitment-net]');
+const commitmentSummaryOutput = document.querySelector('[data-commitment-summary]');
 const reportContext = document.querySelector('[data-report-context]');
 const estimateUpdate = document.querySelector('[data-estimate-update]');
 const statusBadge = document.querySelector('[data-status-badge]');
@@ -508,6 +513,21 @@ function renderBudgetHealth(estimate) {
   budgetMessage.textContent = getBudgetMessage(estimate);
 }
 
+function renderCommitmentImpact(estimate) {
+  const summary = commitmentAllocationSummary(estimate);
+  commitmentImpact.hidden = summary.savings <= 0;
+  if (summary.savings <= 0) {
+    return;
+  }
+
+  commitmentGrossOutput.textContent = formatUsd(summary.grossTotal);
+  commitmentSavingsOutput.textContent = `-${formatUsd(summary.savings)}`;
+  commitmentNetOutput.textContent = formatUsd(summary.netTotal);
+  commitmentSummaryOutput.textContent = summary.largest
+    ? `${summary.largest.label} accounts for ${formatUsd(summary.largest.savings)}/mo of the modeled saving.`
+    : 'The adjusted total reflects the current commitment coverage and discount assumptions.';
+}
+
 function renderReportContext(metadata) {
   const context = [
     ['Owner', metadata.owner],
@@ -681,6 +701,7 @@ function render() {
     : '';
   renderReportContext(workload.metadata);
   resultCard.dataset.status = estimate.budgetStatus;
+  renderCommitmentImpact(estimate);
   renderBreakdown(estimate);
   renderBudgetHealth(estimate);
   renderRecommendations(estimate, forecast);
