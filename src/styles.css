@@ -1413,6 +1413,13 @@ button.danger:hover {
   line-height: 1.4;
 }
 
+.scenario-policy {
+  margin: 5px 0 0;
+  color: var(--subtle);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
 .allocation-summary {
   margin: 0 0 16px;
   color: var(--muted);

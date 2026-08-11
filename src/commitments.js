@@ -15,6 +15,11 @@ const COMMITMENT_FIELDS = Object.freeze({
   rds: { coverage: 'rdsCoveragePercent', discount: 'rdsDiscountPercent' },
 });
 
+const COMMITMENT_SERVICE_LABELS = Object.freeze({
+  ec2: 'EC2',
+  rds: 'RDS',
+});
+
 function positiveAmount(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 }
@@ -33,6 +38,32 @@ export function getCommitmentAssumption(input, serviceId) {
     coveragePercent,
     discountPercent,
     effectiveDiscountPercent: (coveragePercent * discountPercent) / 100,
+  };
+}
+
+/**
+ * Summarize stated commitment and rate assumptions for scenario lists and
+ * comparison views. The output describes inputs only; it does not imply that
+ * a commitment should be purchased or that a rate change will occur.
+ */
+export function summarizeCommitmentPolicy(input) {
+  const workload = normalizeWorkload(input);
+  const commitments = COMMITMENT_SERVICE_IDS.map((serviceId) => {
+    const assumption = getCommitmentAssumption(workload, serviceId);
+    return {
+      ...assumption,
+      label: COMMITMENT_SERVICE_LABELS[serviceId],
+      configured: assumption.coveragePercent > 0 || assumption.discountPercent > 0,
+      active: assumption.effectiveDiscountPercent > 0,
+    };
+  });
+
+  return {
+    rateVariancePercent: workload.planning.rateVariancePercent,
+    commitments,
+    configured: commitments.some((commitment) => commitment.configured)
+      || workload.planning.rateVariancePercent > 0,
+    active: commitments.some((commitment) => commitment.active),
   };
 }
 

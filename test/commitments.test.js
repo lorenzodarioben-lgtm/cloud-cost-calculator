@@ -5,6 +5,7 @@ import {
   COMMITMENT_SERVICE_IDS,
   getCommitmentAssumption,
   isCommitmentEligible,
+  summarizeCommitmentPolicy,
 } from '../src/commitments.js';
 import { createDefaultWorkload } from '../src/state.js';
 
@@ -47,5 +48,27 @@ describe('commitment assumptions', () => {
       netAmount: 85,
       effectiveDiscountPercent: 15,
     });
+  });
+
+  it('makes stated commitment and rate assumptions reviewable as a policy', () => {
+    const workload = createDefaultWorkload();
+    workload.planning.rateVariancePercent = 12.5;
+    workload.optimization.ec2CoveragePercent = 80;
+    workload.optimization.ec2DiscountPercent = 25;
+
+    const policy = summarizeCommitmentPolicy(workload);
+    assert.equal(policy.rateVariancePercent, 12.5);
+    assert.equal(policy.configured, true);
+    assert.equal(policy.active, true);
+    assert.deepEqual(policy.commitments[0], {
+      serviceId: 'ec2',
+      label: 'EC2',
+      coveragePercent: 80,
+      discountPercent: 25,
+      effectiveDiscountPercent: 20,
+      configured: true,
+      active: true,
+    });
+    assert.equal(policy.commitments[1].configured, false);
   });
 });

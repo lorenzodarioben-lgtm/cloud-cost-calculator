@@ -34,6 +34,7 @@ import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js
 import { normalizeEstimateName } from './estimate-name.js';
 import { allocateSavingsTarget, buildForecastSavingsPlan, buildSavingsPlan } from './savings.js';
 import { allocationSummary, buildAllocationRows, commitmentAllocationSummary } from './allocation.js';
+import { summarizeCommitmentPolicy } from './commitments.js';
 import { buildRateSensitivity, buildRateSensitivityForecast } from './risk.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import {
@@ -800,6 +801,19 @@ function scenarioTagLabel(tag) {
   return tag === 'untagged' ? 'No tag' : `${tag[0].toUpperCase()}${tag.slice(1)}`;
 }
 
+function scenarioPolicyDescription(workload) {
+  const policy = summarizeCommitmentPolicy(workload);
+  const commitments = policy.commitments
+    .filter((commitment) => commitment.configured)
+    .map((commitment) => `${commitment.label}: ${formatPercent(commitment.coveragePercent)} coverage at ${formatPercent(commitment.discountPercent)} on covered cost`);
+  if (policy.rateVariancePercent > 0) {
+    commitments.push(`rate sensitivity: +/-${formatPercent(policy.rateVariancePercent)}`);
+  }
+  return commitments.length > 0
+    ? commitments.join(' · ')
+    : 'No commitment or rate-sensitivity assumptions.';
+}
+
 function setScenarioFeedback(message) {
   scenarioFeedback.textContent = message;
 }
@@ -893,6 +907,10 @@ function buildScenarioRow(scenario) {
     description.textContent = scenario.description;
     main.append(description);
   }
+  const policy = document.createElement('p');
+  policy.className = 'scenario-policy';
+  policy.textContent = scenarioPolicyDescription(scenario.workload);
+  main.append(policy);
 
   const actions = document.createElement('div');
   actions.className = 'scenario-actions';
