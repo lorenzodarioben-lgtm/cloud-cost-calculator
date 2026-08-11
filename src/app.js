@@ -122,6 +122,7 @@ const forecastHorizonOutput = document.querySelector('[data-forecast-horizon]');
 const forecastGrowthOutput = document.querySelector('[data-forecast-growth]');
 const forecastFinalOutput = document.querySelector('[data-forecast-final]');
 const forecastTotalOutput = document.querySelector('[data-forecast-total]');
+const forecastCommitmentSavingsOutput = document.querySelector('[data-forecast-commitment-savings]');
 const forecastRows = document.querySelector('[data-forecast-rows]');
 const riskSummaryOutput = document.querySelector('[data-risk-summary]');
 const riskLowOutput = document.querySelector('[data-risk-low]');
@@ -584,6 +585,7 @@ function renderForecast(forecast) {
   forecastGrowthOutput.textContent = formatPercent(forecast.monthlyGrowthPercent);
   forecastFinalOutput.textContent = formatUsd(forecast.finalMonthTotal);
   forecastTotalOutput.textContent = formatUsd(forecast.horizonTotal);
+  forecastCommitmentSavingsOutput.textContent = formatUsd(forecast.horizonCommitmentSavings);
   const growthDetail = forecast.monthlyGrowthPercent > 0
     ? `grows from ${formatUsd(forecast.baseMonthlyTotal)}/mo to ${formatUsd(forecast.finalMonthTotal)}/mo`
     : `holds at ${formatUsd(forecast.baseMonthlyTotal)}/mo`;
@@ -592,7 +594,10 @@ function renderForecast(forecast) {
     : forecast.budget > 0
       ? ' It remains within the monthly budget across this horizon.'
       : '';
-  forecastSummaryOutput.textContent = `Over ${forecast.horizonMonths} months, this plan ${growthDetail} for ${formatUsd(forecast.horizonTotal)} in projected spend.${budgetDetail}`;
+  const commitmentDetail = forecast.horizonCommitmentSavings > 0
+    ? ` Modeled commitment assumptions reduce the horizon by ${formatUsd(forecast.horizonCommitmentSavings)}.`
+    : '';
+  forecastSummaryOutput.textContent = `Over ${forecast.horizonMonths} months, this plan ${growthDetail} for ${formatUsd(forecast.horizonTotal)} in projected spend.${budgetDetail}${commitmentDetail}`;
 
   forecastRows.replaceChildren();
   forecast.months.forEach((month) => {
@@ -605,6 +610,7 @@ function renderForecast(forecast) {
     tr.append(
       cell(month.label, 'forecast-month'),
       cell(formatUsd(month.amount), 'num', 'Projected cost'),
+      cell(formatUsd(month.commitmentSavings), 'num', 'Commitment saving'),
       cell(budgetDifference, 'num', 'Budget difference'),
       cell(month.budgetDelta === null ? 'No budget set' : month.overBudget ? 'Over budget' : 'Within budget', 'num', 'Status'),
     );

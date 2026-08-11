@@ -150,9 +150,15 @@ export function toCsv(estimate) {
  */
 export function toForecastCsv(forecast) {
   const months = Array.isArray(forecast?.months) ? forecast.months : [];
-  const rows = [['Month', 'Projected monthly cost (USD)', 'Budget difference (USD)', 'Budget state']];
+  const rows = [['Month', 'Gross monthly cost (USD)', 'Commitment saving (USD)', 'Projected monthly cost (USD)', 'Budget difference (USD)', 'Budget state']];
   months.forEach((month, index) => {
     const amount = Number.isFinite(month?.amount) && month.amount >= 0 ? month.amount : 0;
+    const grossAmount = Number.isFinite(month?.grossAmount) && month.grossAmount >= 0
+      ? month.grossAmount
+      : amount;
+    const commitmentSavings = Number.isFinite(month?.commitmentSavings) && month.commitmentSavings >= 0
+      ? month.commitmentSavings
+      : Math.max(0, grossAmount - amount);
     const budgetDifference = Number.isFinite(month?.budgetDelta) ? month.budgetDelta : null;
     const state = budgetDifference === null
       ? 'No budget set'
@@ -161,6 +167,8 @@ export function toForecastCsv(forecast) {
         : 'Within budget';
     rows.push([
       `Month ${index + 1}`,
+      grossAmount.toFixed(2),
+      commitmentSavings.toFixed(2),
       amount.toFixed(2),
       budgetDifference === null ? '' : budgetDifference.toFixed(2),
       state,
@@ -169,10 +177,24 @@ export function toForecastCsv(forecast) {
   const total = Number.isFinite(forecast?.horizonTotal) && forecast.horizonTotal >= 0
     ? forecast.horizonTotal
     : 0;
-  rows.push([`Horizon total (${months.length} months)`, total.toFixed(2), '', '']);
+  const grossTotal = Number.isFinite(forecast?.horizonGrossTotal) && forecast.horizonGrossTotal >= 0
+    ? forecast.horizonGrossTotal
+    : total;
+  const commitmentSavings = Number.isFinite(forecast?.horizonCommitmentSavings)
+    && forecast.horizonCommitmentSavings >= 0
+    ? forecast.horizonCommitmentSavings
+    : Math.max(0, grossTotal - total);
+  rows.push([`Horizon total (${months.length} months)`, grossTotal.toFixed(2), commitmentSavings.toFixed(2), total.toFixed(2), '', '']);
 
   return rows
-    .map(([month, amount, difference, state]) => [csvCell(month), amount, difference, csvCell(state)].join(','))
+    .map(([month, grossAmount, savings, amount, difference, state]) => [
+      csvCell(month),
+      grossAmount,
+      savings,
+      amount,
+      difference,
+      csvCell(state),
+    ].join(','))
     .join('\r\n');
 }
 

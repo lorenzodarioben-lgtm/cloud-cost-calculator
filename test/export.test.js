@@ -176,26 +176,28 @@ describe('forecast CSV export', () => {
   it('exports cash flow, signed budget differences, and a planning-horizon total', () => {
     const csv = toForecastCsv({
       horizonTotal: 315,
+      horizonGrossTotal: 360,
+      horizonCommitmentSavings: 45,
       months: [
-        { amount: 95, budgetDelta: 5, overBudget: false },
-        { amount: 105, budgetDelta: -5, overBudget: true },
-        { amount: 115, budgetDelta: -15, overBudget: true },
+        { amount: 95, grossAmount: 110, commitmentSavings: 15, budgetDelta: 5, overBudget: false },
+        { amount: 105, grossAmount: 120, commitmentSavings: 15, budgetDelta: -5, overBudget: true },
+        { amount: 115, grossAmount: 130, commitmentSavings: 15, budgetDelta: -15, overBudget: true },
       ],
     });
     const lines = csv.split('\r\n');
 
-    assert.equal(lines[0], 'Month,Projected monthly cost (USD),Budget difference (USD),Budget state');
-    assert.equal(lines[1], 'Month 1,95.00,5.00,Within budget');
-    assert.equal(lines[2], 'Month 2,105.00,-5.00,Over budget');
-    assert.equal(lines.at(-1), 'Horizon total (3 months),315.00,,');
+    assert.equal(lines[0], 'Month,Gross monthly cost (USD),Commitment saving (USD),Projected monthly cost (USD),Budget difference (USD),Budget state');
+    assert.equal(lines[1], 'Month 1,110.00,15.00,95.00,5.00,Within budget');
+    assert.equal(lines[2], 'Month 2,120.00,15.00,105.00,-5.00,Over budget');
+    assert.equal(lines.at(-1), 'Horizon total (3 months),360.00,45.00,315.00,,');
   });
 
   it('keeps malformed forecast data safe and handles a missing budget', () => {
     const csv = toForecastCsv({ months: [null, { amount: 'invalid', budgetDelta: null }] });
 
-    assert.match(csv, /Month 1,0.00,,No budget set/);
-    assert.match(csv, /Month 2,0.00,,No budget set/);
-    assert.match(csv, /Horizon total \(2 months\),0.00/);
+    assert.match(csv, /Month 1,0.00,0.00,0.00,,No budget set/);
+    assert.match(csv, /Month 2,0.00,0.00,0.00,,No budget set/);
+    assert.match(csv, /Horizon total \(2 months\),0.00,0.00,0.00/);
   });
 });
 
