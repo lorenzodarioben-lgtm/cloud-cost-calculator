@@ -10,6 +10,7 @@
 
 import { clampRange, clampZero } from './validation.js';
 import { LIMITS, normalizeWorkload } from './state.js';
+import { applyCommitment, getCommitmentAssumption } from './commitments.js';
 
 const MONEY_FORMATTER = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -78,6 +79,7 @@ export const SERVICE_DEFINITIONS = [
           label: 'EC2 compute',
           detail: `${instances}${formatQuantity(hours)} h × ${formatRate(rate)}/h`,
           amount: quantity * hours * rate,
+          commitmentEligible: true,
         },
       ];
     },
@@ -140,6 +142,7 @@ export const SERVICE_DEFINITIONS = [
           label: 'RDS instances',
           detail: `${engine} · ${count}${formatQuantity(hours)} h × ${formatRate(instanceRate)}/h`,
           amount: quantity * hours * instanceRate,
+          commitmentEligible: true,
         },
       ];
       if (storageGb > 0) {
@@ -210,33 +213,55 @@ export function estimateWorkload(input) {
     const service = workload.services[definition.id];
     const enabled = Boolean(service && service.enabled);
     let subtotal = 0;
+    let grossSubtotal = 0;
+    let serviceCommitmentSavings = 0;
+    const commitment = getCommitmentAssumption(workload, definition.id);
 
     if (enabled) {
       const items = definition.estimate(service);
       for (const item of items) {
-        const amount = clampZero(item.amount);
-        subtotal += amount;
+        const adjustment = applyCommitment(
+          clampZero(item.amount),
+          item.commitmentEligible ? commitment : null,
+        );
+        subtotal += adjustment.netAmount;
+        grossSubtotal += adjustment.grossAmount;
+        serviceCommitmentSavings += adjustment.commitmentSavings;
         lineItems.push({
           service: definition.id,
           serviceLabel: definition.label,
           label: item.label,
-          detail: item.detail,
-          amount,
+          detail: adjustment.commitmentSavings > 0
+            ? `${item.detail} (net of ${formatPercent(adjustment.effectiveDiscountPercent)} blended commitment discount)`
+            : item.detail,
+          amount: adjustment.netAmount,
+          grossAmount: adjustment.grossAmount,
+          commitmentSavings: adjustment.commitmentSavings,
         });
       }
       serviceSubtotals[definition.id] = subtotal;
     }
 
-    services.push({ id: definition.id, label: definition.label, amount: subtotal, enabled });
+    services.push({
+      id: definition.id,
+      label: definition.label,
+      amount: subtotal,
+      grossAmount: grossSubtotal,
+      commitmentSavings: serviceCommitmentSavings,
+      enabled,
+    });
   }
 
   const baseTotal = services.reduce((sum, service) => sum + service.amount, 0);
+  const grossBaseTotal = services.reduce((sum, service) => sum + service.grossAmount, 0);
+  const directCommitmentSavings = services.reduce((sum, service) => sum + service.commitmentSavings, 0);
   const contingencyPercent = clampRange(
     workload.planning.contingencyPercent,
     0,
     LIMITS.contingencyPercent,
   );
   const contingencyAmount = baseTotal * (contingencyPercent / 100);
+  const grossContingencyAmount = grossBaseTotal * (contingencyPercent / 100);
   if (contingencyAmount > 0) {
     lineItems.push({
       service: CONTINGENCY_SERVICE_ID,
@@ -244,16 +269,21 @@ export function estimateWorkload(input) {
       label: CONTINGENCY_SERVICE_LABEL,
       detail: `${formatPercent(contingencyPercent)} of modeled monthly costs`,
       amount: contingencyAmount,
+      grossAmount: grossContingencyAmount,
+      commitmentSavings: grossContingencyAmount - contingencyAmount,
     });
     serviceSubtotals[CONTINGENCY_SERVICE_ID] = contingencyAmount;
     services.push({
       id: CONTINGENCY_SERVICE_ID,
       label: CONTINGENCY_SERVICE_LABEL,
       amount: contingencyAmount,
+      grossAmount: grossContingencyAmount,
+      commitmentSavings: grossContingencyAmount - contingencyAmount,
       enabled: true,
     });
   }
   const total = baseTotal + contingencyAmount;
+  const grossTotal = grossBaseTotal + grossContingencyAmount;
   const budget = clampZero(workload.budget);
   const remaining = budget - total;
   const overage = Math.max(0, total - budget);
@@ -267,8 +297,13 @@ export function estimateWorkload(input) {
     serviceSubtotals,
     services,
     baseTotal,
+    grossBaseTotal,
     contingencyPercent,
     contingencyAmount,
+    grossContingencyAmount,
+    directCommitmentSavings,
+    commitmentSavings: grossTotal - total,
+    grossTotal,
     total,
     annualTotal: total * 12,
     budget,

@@ -8,6 +8,7 @@ import {
   formatRate,
   getBudgetMessage,
 } from '../src/calculator.js';
+import { createDefaultWorkload } from '../src/state.js';
 
 // A single-service workload whose EC2 total is `hours * rate`, everything else off.
 function onlyEc2(hours, rate, budget) {
@@ -54,6 +55,25 @@ describe('estimateWorkload', () => {
     assert.equal(Number(estimate.total.toFixed(4)), 10.9912);
     assert.equal(estimate.serviceSubtotals.contingency, estimate.contingencyAmount);
     assert.equal(estimate.lineItems.at(-1).detail, '10% of modeled monthly costs');
+  });
+
+  it('applies commitment assumptions only to eligible compute while retaining gross and net amounts', () => {
+    const workload = createDefaultWorkload();
+    workload.planning.contingencyPercent = 10;
+    workload.optimization.ec2CoveragePercent = 50;
+    workload.optimization.ec2DiscountPercent = 20;
+    const estimate = estimateWorkload(workload);
+    const ec2 = estimate.lineItems.find((item) => item.service === 'ec2');
+    const ebs = estimate.lineItems.find((item) => item.service === 'ebs');
+
+    assert.equal(Number(ec2.grossAmount.toFixed(3)), 7.592);
+    assert.equal(Number(ec2.commitmentSavings.toFixed(3)), 0.759);
+    assert.equal(Number(ec2.amount.toFixed(3)), 6.833);
+    assert.equal(ebs.commitmentSavings, 0);
+    assert.equal(Number(estimate.grossBaseTotal.toFixed(3)), 9.992);
+    assert.equal(Number(estimate.directCommitmentSavings.toFixed(3)), 0.759);
+    assert.equal(Number(estimate.commitmentSavings.toFixed(3)), 0.835);
+    assert.ok(estimate.total < estimate.grossTotal);
   });
 
   it('multiplies EC2 cost by instance quantity', () => {
