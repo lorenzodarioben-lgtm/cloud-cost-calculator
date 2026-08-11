@@ -61,7 +61,7 @@ describe('JSON export/import', () => {
     assert.equal(otherApp.ok, false);
   });
 
-  it('imports V1 envelopes while writing V2 planning profiles', () => {
+  it('imports legacy envelopes while writing V3 planning and commitment profiles', () => {
     const workload = createDefaultWorkload();
     const legacy = parseImport(JSON.stringify({
       app: 'cloud-cost-calculator',
@@ -70,10 +70,18 @@ describe('JSON export/import', () => {
       workload: { ...workload, version: 1 },
     }));
 
-    assert.deepEqual(SUPPORTED_EXPORT_VERSIONS, [1, 2]);
+    assert.deepEqual(SUPPORTED_EXPORT_VERSIONS, [1, 2, 3]);
     assert.equal(legacy.ok, true);
     assert.equal(legacy.name, 'Legacy baseline');
-    assert.equal(legacy.workload.version, 2);
+    assert.equal(legacy.workload.version, 3);
+    assert.equal(legacy.workload.optimization.ec2CoveragePercent, 0);
+
+    const v2 = parseImport(JSON.stringify({
+      app: 'cloud-cost-calculator',
+      version: 2,
+      workload: createDefaultWorkload(),
+    }));
+    assert.equal(v2.ok, true);
     assert.deepEqual(legacy.workload.planning, createDefaultWorkload().planning);
   });
 

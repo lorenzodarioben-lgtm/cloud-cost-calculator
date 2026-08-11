@@ -9,8 +9,8 @@
 import { normalizeWorkload } from './state.js';
 import { normalizeEstimateName } from './estimate-name.js';
 
-export const EXPORT_VERSION = 2;
-export const SUPPORTED_EXPORT_VERSIONS = Object.freeze([1, EXPORT_VERSION]);
+export const EXPORT_VERSION = 3;
+export const SUPPORTED_EXPORT_VERSIONS = Object.freeze([1, 2, EXPORT_VERSION]);
 export const MAX_IMPORT_BYTES = 1_000_000;
 const APP_ID = 'cloud-cost-calculator';
 const SUPPORTED_EXPORT_VERSION_SET = new Set(SUPPORTED_EXPORT_VERSIONS);
