@@ -27,7 +27,7 @@ import {
   saveScenario,
   SCENARIO_TAGS,
 } from './scenarios.js';
-import { compareEstimates } from './compare.js';
+import { compareEstimates, comparePlanningPolicies } from './compare.js';
 import { buildFilename, parseImport, toCsv, toForecastCsv, toJson, toSensitivityCsv, validateImportFile } from './export.js';
 import { buildShareUrl, canUseWebShare, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
@@ -155,6 +155,7 @@ const compareEmpty = document.querySelector('[data-compare-empty]');
 const compareBody = document.querySelector('[data-compare-body]');
 const compareSummary = document.querySelector('[data-compare-summary]');
 const forecastCompareSummary = document.querySelector('[data-forecast-compare-summary]');
+const policyCompareSummary = document.querySelector('[data-policy-compare-summary]');
 const compareRows = document.querySelector('[data-compare-rows]');
 const compareFoot = document.querySelector('[data-compare-foot]');
 const compareOtherLabel = document.querySelector('[data-compare-other-label]');
@@ -1044,6 +1045,27 @@ function forecastComparisonSummary(result, name) {
   return `Across ${scope}, the current plan is ${magnitude} ${direction} than "${name}"${percent}. It finishes at ${currentFinal}/mo versus ${savedFinal}/mo.`;
 }
 
+function planningPolicyComparisonSummary(policyResult, estimateResult, name) {
+  if (!policyResult.changed) {
+    return `Commitment coverage, modeled discount, and rate sensitivity match "${name}".`;
+  }
+
+  const changes = policyResult.commitments
+    .filter((commitment) => commitment.changed)
+    .map((commitment) => `${commitment.label} blended discount: ${formatPercent(commitment.activeEffectiveDiscountPercent)} current vs ${formatPercent(commitment.otherEffectiveDiscountPercent)} saved`);
+  if (policyResult.rateVarianceDiff !== 0) {
+    changes.push(`rate sensitivity: +/-${formatPercent(policyResult.active.rateVariancePercent)} current vs +/-${formatPercent(policyResult.other.rateVariancePercent)} saved`);
+  }
+
+  const savingDifference = estimateResult.commitmentSavingsDiff;
+  const savingDetail = savingDifference === 0
+    ? 'Both plans model the same monthly commitment saving.'
+    : savingDifference > 0
+      ? `The saved plan models ${formatUsd(savingDifference)}/mo more in commitment savings.`
+      : `The current plan models ${formatUsd(Math.abs(savingDifference))}/mo more in commitment savings.`;
+  return `${changes.join(' · ')}. ${savingDetail}`;
+}
+
 function renderComparison() {
   const scenarios = loadScenarios(scenarioStorage);
   if (scenarios.length === 0) {
@@ -1058,13 +1080,16 @@ function renderComparison() {
   compareBody.hidden = false;
   compareOtherLabel.textContent = scenario.name;
 
-  const active = estimateWorkload(readWorkload());
+  const activeWorkload = readWorkload();
+  const active = estimateWorkload(activeWorkload);
   const other = estimateWorkload(scenario.workload);
   const result = compareEstimates(active, other);
-  const forecastResult = compareForecasts(readWorkload(), scenario.workload);
+  const forecastResult = compareForecasts(activeWorkload, scenario.workload);
+  const policyResult = comparePlanningPolicies(activeWorkload, scenario.workload);
 
   compareSummary.textContent = comparisonSummary(result, scenario.name);
   forecastCompareSummary.textContent = forecastComparisonSummary(forecastResult, scenario.name);
+  policyCompareSummary.textContent = planningPolicyComparisonSummary(policyResult, result, scenario.name);
 
   compareRows.replaceChildren();
   result.services.forEach((row) => {

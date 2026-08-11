@@ -7,6 +7,8 @@
  * Rendering and formatting live in the app layer.
  */
 
+import { summarizeCommitmentPolicy } from './commitments.js';
+
 /**
  * Compare a saved scenario estimate (`other`) against the active estimate.
  * Deltas are expressed as `other - active` (positive means the saved scenario
@@ -75,5 +77,36 @@ export function compareEstimates(active, other) {
     grossMonthlyDiff: otherGrossTotal - activeGrossTotal,
     commitmentSavingsDiff: otherCommitmentSavings - activeCommitmentSavings,
     cheaper,
+  };
+}
+
+/**
+ * Compare the explicit planning-policy inputs behind two scenarios. This is
+ * deliberately separate from financial deltas: users can see whether a lower
+ * total came from workload changes, commitment assumptions, or risk posture.
+ */
+export function comparePlanningPolicies(activeInput, otherInput) {
+  const active = summarizeCommitmentPolicy(activeInput);
+  const other = summarizeCommitmentPolicy(otherInput);
+  const commitments = active.commitments.map((commitment, index) => {
+    const otherCommitment = other.commitments[index];
+    return {
+      serviceId: commitment.serviceId,
+      label: commitment.label,
+      activeEffectiveDiscountPercent: commitment.effectiveDiscountPercent,
+      otherEffectiveDiscountPercent: otherCommitment.effectiveDiscountPercent,
+      effectiveDiscountDiff: otherCommitment.effectiveDiscountPercent - commitment.effectiveDiscountPercent,
+      changed: commitment.coveragePercent !== otherCommitment.coveragePercent
+        || commitment.discountPercent !== otherCommitment.discountPercent,
+    };
+  });
+
+  return {
+    active,
+    other,
+    commitments,
+    rateVarianceDiff: other.rateVariancePercent - active.rateVariancePercent,
+    changed: commitments.some((commitment) => commitment.changed)
+      || active.rateVariancePercent !== other.rateVariancePercent,
   };
 }

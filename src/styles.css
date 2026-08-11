@@ -1406,6 +1406,13 @@ button.danger:hover {
   line-height: 1.5;
 }
 
+.policy-compare-summary {
+  margin: -8px 0 16px;
+  color: var(--subtle);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 .scenario-description {
   margin: 2px 0 0;
   color: var(--muted);

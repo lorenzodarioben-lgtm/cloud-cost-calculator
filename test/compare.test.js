@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { estimateWorkload } from '../src/calculator.js';
-import { compareEstimates } from '../src/compare.js';
+import { compareEstimates, comparePlanningPolicies } from '../src/compare.js';
 
 function onlyEc2(hours, rate, optimization = {}) {
   return estimateWorkload({
@@ -85,5 +85,39 @@ describe('compareEstimates', () => {
     assert.equal(result.active.commitmentSavings, 20);
     assert.equal(result.other.commitmentSavings, 0);
     assert.equal(result.monthlyDiff, 20);
+  });
+
+  it('compares stated commitment coverage and rate sensitivity separately from spend', () => {
+    const active = {
+      planning: { rateVariancePercent: 10 },
+      optimization: {
+        ec2CoveragePercent: 75,
+        ec2DiscountPercent: 20,
+        rdsCoveragePercent: 0,
+        rdsDiscountPercent: 0,
+      },
+    };
+    const other = {
+      planning: { rateVariancePercent: 15 },
+      optimization: {
+        ec2CoveragePercent: 100,
+        ec2DiscountPercent: 20,
+        rdsCoveragePercent: 50,
+        rdsDiscountPercent: 10,
+      },
+    };
+    const result = comparePlanningPolicies(active, other);
+
+    assert.equal(result.changed, true);
+    assert.equal(result.rateVarianceDiff, 5);
+    assert.deepEqual(result.commitments[0], {
+      serviceId: 'ec2',
+      label: 'EC2',
+      activeEffectiveDiscountPercent: 15,
+      otherEffectiveDiscountPercent: 20,
+      effectiveDiscountDiff: 5,
+      changed: true,
+    });
+    assert.equal(result.commitments[1].effectiveDiscountDiff, 5);
   });
 });
