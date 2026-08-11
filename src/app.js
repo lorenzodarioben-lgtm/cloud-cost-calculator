@@ -28,12 +28,13 @@ import {
   SCENARIO_TAGS,
 } from './scenarios.js';
 import { compareEstimates } from './compare.js';
-import { buildFilename, parseImport, toCsv, toForecastCsv, toJson, validateImportFile } from './export.js';
+import { buildFilename, parseImport, toCsv, toForecastCsv, toJson, toSensitivityCsv, validateImportFile } from './export.js';
 import { buildShareUrl, canUseWebShare, hasShareParam, parseShareParam } from './share.js';
 import { applyTheme, loadThemePreference, saveThemePreference } from './theme.js';
 import { normalizeEstimateName } from './estimate-name.js';
 import { allocateSavingsTarget, buildForecastSavingsPlan, buildSavingsPlan } from './savings.js';
 import { allocationSummary, buildAllocationRows, commitmentAllocationSummary } from './allocation.js';
+import { buildRateSensitivity, buildRateSensitivityForecast } from './risk.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import {
   DEFAULT_REGION,
@@ -122,6 +123,11 @@ const forecastGrowthOutput = document.querySelector('[data-forecast-growth]');
 const forecastFinalOutput = document.querySelector('[data-forecast-final]');
 const forecastTotalOutput = document.querySelector('[data-forecast-total]');
 const forecastRows = document.querySelector('[data-forecast-rows]');
+const riskSummaryOutput = document.querySelector('[data-risk-summary]');
+const riskLowOutput = document.querySelector('[data-risk-low]');
+const riskBaseOutput = document.querySelector('[data-risk-base]');
+const riskHighOutput = document.querySelector('[data-risk-high]');
+const riskRows = document.querySelector('[data-risk-rows]');
 const breakdownBody = document.querySelector('[data-breakdown-body]');
 const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
 const breakdownChart = document.querySelector('[data-breakdown-chart]');
@@ -153,6 +159,7 @@ const compareOtherLabel = document.querySelector('[data-compare-other-label]');
 const exportJsonButton = document.querySelector('[data-export-json]');
 const exportCsvButton = document.querySelector('[data-export-csv]');
 const exportForecastCsvButton = document.querySelector('[data-export-forecast-csv]');
+const exportSensitivityCsvButton = document.querySelector('[data-export-sensitivity-csv]');
 const printReportButton = document.querySelector('[data-print-report]');
 const copyLinkButton = document.querySelector('[data-copy-link]');
 const nativeShareButton = document.querySelector('[data-share-native]');
@@ -605,6 +612,43 @@ function renderForecast(forecast) {
   });
 }
 
+function renderRateSensitivity(sensitivity, sensitivityForecast) {
+  riskLowOutput.textContent = formatUsd(sensitivity.low.total);
+  riskBaseOutput.textContent = formatUsd(sensitivity.base.total);
+  riskHighOutput.textContent = formatUsd(sensitivity.high.total);
+
+  const highForecast = sensitivityForecast.high;
+  const forecastDetail = highForecast.firstOverBudgetMonth
+    ? ` In the higher-rate case, the forecast first exceeds the budget in month ${highForecast.firstOverBudgetMonth}.`
+    : sensitivity.budget > 0
+      ? ' The higher-rate case remains within budget across the forecast horizon.'
+      : '';
+  riskSummaryOutput.textContent = sensitivity.rateVariancePercent > 0
+    ? `A +/-${formatPercent(sensitivity.rateVariancePercent)} rate change puts this monthly plan between ${formatUsd(sensitivity.low.total)} and ${formatUsd(sensitivity.high.total)}.${forecastDetail}`
+    : 'No rate variance is applied. Add a percentage in the planning profile to inspect a low, base, and high cost envelope.';
+
+  riskRows.replaceChildren();
+  sensitivity.cases.forEach((caseData) => {
+    const budgetDifference = caseData.budgetDelta === null
+      ? 'No budget'
+      : caseData.overBudget
+        ? `Over ${formatUsd(Math.abs(caseData.budgetDelta))}`
+        : `${formatUsd(caseData.budgetDelta)} remaining`;
+    riskRows.append(
+      (() => {
+        const tr = document.createElement('tr');
+        tr.append(
+          cell(caseData.label, 'forecast-month'),
+          cell(formatUsd(caseData.total), 'num', 'Monthly cost'),
+          cell(budgetDifference, 'num', 'Budget difference'),
+          cell(caseData.budgetDelta === null ? 'No budget set' : caseData.overBudget ? 'Over budget' : 'Within budget', 'num', 'Status'),
+        );
+        return tr;
+      })(),
+    );
+  });
+}
+
 function renderSavingsPlan(estimate, forecast) {
   const plan = buildSavingsPlan(estimate);
   const forecastPlan = buildForecastSavingsPlan(forecast);
@@ -691,6 +735,8 @@ function render() {
   const workload = readWorkload();
   const estimate = estimateWorkload(workload);
   const forecast = buildForecast(workload);
+  const sensitivity = buildRateSensitivity(workload);
+  const sensitivityForecast = buildRateSensitivityForecast(workload);
   const region = getRegion(estimate.region);
 
   renderLineItems(estimate);
@@ -708,6 +754,7 @@ function render() {
   renderSavingsPlan(estimate, forecast);
   renderAllocation(estimate);
   renderForecast(forecast);
+  renderRateSensitivity(sensitivity, sensitivityForecast);
   regionTag.textContent = region.id;
   noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
 
@@ -1110,6 +1157,12 @@ function exportForecastCsv() {
   setShareFeedback(`Exported ${filename}.`, 'success');
 }
 
+function exportSensitivityCsv() {
+  const filename = buildFilename(`${saveEstimateName(estimateNameInput.value)}-rate-sensitivity`, 'csv');
+  downloadBlob(toSensitivityCsv(buildRateSensitivity(readWorkload())), 'text/csv', filename);
+  setShareFeedback(`Exported ${filename}.`, 'success');
+}
+
 async function shareEstimate() {
   if (!canUseWebShare(navigator)) {
     await copyShareLink();
@@ -1189,6 +1242,7 @@ if (sharedWorkload) {
 exportJsonButton.addEventListener('click', exportJson);
 exportCsvButton.addEventListener('click', exportCsv);
 exportForecastCsvButton.addEventListener('click', exportForecastCsv);
+exportSensitivityCsvButton.addEventListener('click', exportSensitivityCsv);
 printReportButton.addEventListener('click', printReport);
 copyLinkButton.addEventListener('click', copyShareLink);
 nativeShareButton.addEventListener('click', shareEstimate);

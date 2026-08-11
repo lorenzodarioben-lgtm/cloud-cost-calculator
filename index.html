@@ -832,6 +832,39 @@
             </details>
           </section>
 
+          <section class="card panel risk-panel" aria-labelledby="risk-title">
+            <div class="panel-head">
+              <div>
+                <p class="section-kicker">Rate sensitivity</p>
+                <h3 id="risk-title">Low, base, and high planning envelope</h3>
+              </div>
+              <button type="button" class="secondary-link" data-export-sensitivity-csv>Export sensitivity CSV</button>
+            </div>
+
+            <p class="forecast-summary" data-risk-summary aria-live="polite"></p>
+            <div class="forecast-metrics risk-metrics" aria-label="Rate sensitivity summary">
+              <div><span>Lower-rate case</span><strong data-risk-low>$0.00</strong></div>
+              <div><span>Current plan</span><strong data-risk-base>$0.00</strong></div>
+              <div><span>Higher-rate case</span><strong data-risk-high>$0.00</strong></div>
+            </div>
+
+            <details class="forecast-details">
+              <summary>Show low, base, and high budget cases</summary>
+              <table class="forecast-table risk-table">
+                <caption class="sr-only">Monthly rate sensitivity cases</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Case</th>
+                    <th scope="col">Monthly cost</th>
+                    <th scope="col">Budget difference</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody data-risk-rows></tbody>
+              </table>
+            </details>
+          </section>
+
           <section class="card panel share-panel" aria-labelledby="share-title">
             <div class="panel-head">
               <div>
