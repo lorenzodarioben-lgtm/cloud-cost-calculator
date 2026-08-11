@@ -46,6 +46,23 @@ describe('buildForecast', () => {
     assert.equal(forecast.months[0].overBudget, false);
   });
 
+  it('carries modeled commitment savings through every forecast month', () => {
+    const workload = createDefaultWorkload();
+    workload.planning = { horizonMonths: 2, monthlyGrowthPercent: 10, contingencyPercent: 0, rateVariancePercent: 0 };
+    workload.optimization = {
+      ec2CoveragePercent: 100,
+      ec2DiscountPercent: 20,
+      rdsCoveragePercent: 0,
+      rdsDiscountPercent: 0,
+    };
+    const forecast = buildForecast(workload);
+
+    assert.ok(forecast.baseMonthlyGrossTotal > forecast.baseMonthlyTotal);
+    assert.equal(Number(forecast.months[0].commitmentSavings.toFixed(3)), 1.518);
+    assert.equal(Number(forecast.months[1].commitmentSavings.toFixed(3)), 1.67);
+    assert.equal(Number(forecast.horizonCommitmentSavings.toFixed(3)), 3.189);
+  });
+
   it('normalizes malformed forecast settings before calculating a bounded projection', () => {
     const forecast = buildForecast({
       planning: { horizonMonths: 999, monthlyGrowthPercent: Infinity },

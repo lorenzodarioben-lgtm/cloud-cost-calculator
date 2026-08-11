@@ -22,19 +22,24 @@ export function buildForecast(input) {
   const workload = normalizeWorkload(input);
   const estimate = estimateWorkload(workload);
   const baseMonthlyTotal = positiveAmount(estimate.total);
+  const baseMonthlyGrossTotal = positiveAmount(estimate.grossTotal);
   const { horizonMonths, monthlyGrowthPercent } = workload.planning;
   const growthMultiplier = 1 + monthlyGrowthPercent / 100;
   const months = Array.from({ length: horizonMonths }, (_, index) => {
     const amount = baseMonthlyTotal * growthMultiplier ** index;
+    const grossAmount = baseMonthlyGrossTotal * growthMultiplier ** index;
     return {
       month: index + 1,
       label: `Month ${index + 1}`,
       amount,
+      grossAmount,
+      commitmentSavings: Math.max(0, grossAmount - amount),
       budgetDelta: workload.budget > 0 ? workload.budget - amount : null,
       overBudget: workload.budget > 0 && amount > workload.budget,
     };
   });
   const horizonTotal = months.reduce((total, month) => total + month.amount, 0);
+  const horizonGrossTotal = months.reduce((total, month) => total + month.grossAmount, 0);
   const finalMonthTotal = months.at(-1)?.amount ?? 0;
   const firstOverBudgetMonth = months.find((month) => month.overBudget)?.month ?? null;
 
@@ -42,8 +47,12 @@ export function buildForecast(input) {
     horizonMonths,
     monthlyGrowthPercent,
     baseMonthlyTotal,
+    baseMonthlyGrossTotal,
     finalMonthTotal,
+    finalMonthCommitmentSavings: months.at(-1)?.commitmentSavings ?? 0,
     horizonTotal,
+    horizonGrossTotal,
+    horizonCommitmentSavings: Math.max(0, horizonGrossTotal - horizonTotal),
     averageMonthlyTotal: horizonMonths > 0 ? horizonTotal / horizonMonths : 0,
     annualizedRunRate: finalMonthTotal * 12,
     growthAmount: monthlyGrowthPercent === 0
