@@ -93,6 +93,25 @@ describe('buildRecommendations', () => {
     assert.match(contingency?.detail ?? '', /simplified model/i);
   });
 
+  it('distinguishes active commitment assumptions from unmodeled compute opportunities', () => {
+    const unmodeled = buildRecommendations(estimateWorkload(workload()));
+    assert.ok(unmodeled.some((rec) => rec.id === 'commitment-unmodeled'));
+
+    const modeled = buildRecommendations(estimateWorkload({
+      ...workload(),
+      optimization: {
+        ec2CoveragePercent: 100,
+        ec2DiscountPercent: 20,
+        rdsCoveragePercent: 0,
+        rdsDiscountPercent: 0,
+      },
+    }));
+    const commitment = modeled.find((rec) => rec.id === 'commitment-active');
+
+    assert.equal(commitment?.severity, 'positive');
+    assert.match(commitment?.detail ?? '', /re-check coverage/i);
+  });
+
   it('returns an empty-state recommendation when nothing is billable', () => {
     const estimate = estimateWorkload({
       budget: 100,

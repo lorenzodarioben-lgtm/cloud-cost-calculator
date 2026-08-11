@@ -117,6 +117,30 @@ export function buildRecommendations(estimate, forecast = null) {
     });
   }
 
+  const commitmentSavings = Number.isFinite(estimate.commitmentSavings)
+    ? Math.max(0, estimate.commitmentSavings)
+    : 0;
+  const eligibleGrossCost = Array.isArray(estimate.services)
+    ? estimate.services
+      .filter((service) => service?.enabled && (service.id === 'ec2' || service.id === 'rds'))
+      .reduce((total, service) => total + Math.max(0, service.grossAmount ?? service.amount ?? 0), 0)
+    : 0;
+  if (commitmentSavings > 0) {
+    recommendations.push({
+      id: 'commitment-active',
+      severity: 'positive',
+      title: 'Commitment assumptions reduce the modeled plan',
+      detail: `The transparent gross-to-net assumption lowers this monthly estimate by ${formatUsd(commitmentSavings)}. Re-check coverage and discount inputs before treating it as a purchasing case.`,
+    });
+  } else if (eligibleGrossCost > 0) {
+    recommendations.push({
+      id: 'commitment-unmodeled',
+      severity: 'info',
+      title: 'Eligible compute has no commitment assumption',
+      detail: `${formatUsd(eligibleGrossCost)} of EC2 or RDS cost is modeled at the entered rate. If a commitment is relevant, test its coverage and discount openly rather than assuming a saving.`,
+    });
+  }
+
   recommendations.push(driverRecommendation(drivers[0], estimate.total));
 
   // A concentration warning when a single service dominates the estimate.
