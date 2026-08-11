@@ -176,6 +176,35 @@ export function toForecastCsv(forecast) {
     .join('\r\n');
 }
 
+/** CSV evidence for the low/base/high monthly rate-sensitivity envelope. */
+export function toSensitivityCsv(sensitivity) {
+  const cases = Array.isArray(sensitivity?.cases)
+    ? sensitivity.cases
+    : ['low', 'base', 'high'].map((id) => sensitivity?.[id]).filter(Boolean);
+  const rows = [['Case', 'Monthly cost (USD)', 'Budget difference (USD)', 'Budget state']];
+
+  cases.forEach((entry, index) => {
+    const caseData = entry && typeof entry === 'object' ? entry : {};
+    const total = Number.isFinite(caseData.total) && caseData.total >= 0 ? caseData.total : 0;
+    const budgetDifference = Number.isFinite(caseData.budgetDelta) ? caseData.budgetDelta : null;
+    const state = budgetDifference === null
+      ? 'No budget set'
+      : caseData.overBudget
+        ? 'Over budget'
+        : 'Within budget';
+    rows.push([
+      caseData.label || `Case ${index + 1}`,
+      total.toFixed(2),
+      budgetDifference === null ? '' : budgetDifference.toFixed(2),
+      state,
+    ]);
+  });
+
+  return rows
+    .map(([label, total, difference, state]) => [csvCell(label), total, difference, csvCell(state)].join(','))
+    .join('\r\n');
+}
+
 /** Build a human-readable, filesystem-safe filename. */
 export function buildFilename(base, extension) {
   const slug =

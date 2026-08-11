@@ -9,6 +9,7 @@ import {
   toCsv,
   toExportObject,
   toForecastCsv,
+  toSensitivityCsv,
   toJson,
   validateImportFile,
 } from '../src/export.js';
@@ -195,6 +196,27 @@ describe('forecast CSV export', () => {
     assert.match(csv, /Month 1,0.00,,No budget set/);
     assert.match(csv, /Month 2,0.00,,No budget set/);
     assert.match(csv, /Horizon total \(2 months\),0.00/);
+  });
+});
+
+describe('sensitivity CSV export', () => {
+  it('exports low/base/high cases with honest budget states', () => {
+    const csv = toSensitivityCsv({
+      cases: [
+        { label: 'Lower-rate case', total: 80, budgetDelta: 20, overBudget: false },
+        { label: 'Current plan', total: 100, budgetDelta: 0, overBudget: false },
+        { label: 'Higher-rate case', total: 120, budgetDelta: -20, overBudget: true },
+      ],
+    });
+
+    const lines = csv.split('\r\n');
+    assert.equal(lines[0], 'Case,Monthly cost (USD),Budget difference (USD),Budget state');
+    assert.equal(lines[1], 'Lower-rate case,80.00,20.00,Within budget');
+    assert.equal(lines.at(-1), 'Higher-rate case,120.00,-20.00,Over budget');
+  });
+
+  it('keeps malformed sensitivity records safe', () => {
+    assert.match(toSensitivityCsv({ cases: [null] }), /Case 1,0\.00,,No budget set/);
   });
 });
 
