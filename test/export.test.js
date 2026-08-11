@@ -123,9 +123,9 @@ describe('CSV export', () => {
     const csv = toCsv(estimate);
     const lines = csv.split('\r\n');
 
-    assert.equal(lines[0], 'Service,Detail,Monthly (USD)');
+    assert.equal(lines[0], 'Service,Detail,Gross monthly (USD),Commitment saving (USD),Net monthly (USD)');
     assert.ok(lines.some((line) => line.startsWith('EC2 compute')));
-    assert.ok(lines.at(-1).startsWith('Total,'));
+    assert.ok(lines.at(-1).startsWith('Total,,9.99,0.00,9.99'));
   });
 
   it('escapes cells that contain commas or quotes', () => {
@@ -153,9 +153,21 @@ describe('CSV export', () => {
     assert.doesNotThrow(() => toCsv(null));
     const csv = toCsv({ lineItems: [null, { serviceLabel: 'Odd', amount: 'not-a-number' }], total: -1 });
 
-    assert.ok(csv.includes('Service,,0.00'));
-    assert.ok(csv.includes('Odd,,0.00'));
-    assert.ok(csv.endsWith('Total,,0.00'));
+    assert.ok(csv.includes('Service,,0.00,0.00,0.00'));
+    assert.ok(csv.includes('Odd,,0.00,0.00,0.00'));
+    assert.ok(csv.endsWith('Total,,0.00,0.00,0.00'));
+  });
+
+  it('keeps a commitment saving as a separate numeric column', () => {
+    const csv = toCsv({
+      lineItems: [{ serviceLabel: 'Compute', detail: 'Sample', grossAmount: 100, commitmentSavings: 15, amount: 85 }],
+      grossTotal: 100,
+      commitmentSavings: 15,
+      total: 85,
+    });
+
+    assert.match(csv, /Compute,Sample,100\.00,15\.00,85\.00/);
+    assert.ok(csv.endsWith('Total,,100.00,15.00,85.00'));
   });
 });
 

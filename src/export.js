@@ -111,17 +111,35 @@ function csvCell(value) {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-/** CSV of the estimate's per-service line items plus a total row. */
+/** CSV of gross, commitment-adjusted, and net estimate line items plus totals. */
 export function toCsv(estimate) {
-  const rows = [['Service', 'Detail', 'Monthly (USD)']];
+  const rows = [['Service', 'Detail', 'Gross monthly (USD)', 'Commitment saving (USD)', 'Net monthly (USD)']];
   const lineItems = Array.isArray(estimate?.lineItems) ? estimate.lineItems : [];
   lineItems.forEach((item) => {
     const line = item && typeof item === 'object' ? item : {};
     const amount = Number.isFinite(line.amount) && line.amount >= 0 ? line.amount : 0;
-    rows.push([line.serviceLabel ?? 'Service', line.detail ?? '', amount.toFixed(2)]);
+    const grossAmount = Number.isFinite(line.grossAmount) && line.grossAmount >= 0
+      ? line.grossAmount
+      : amount;
+    const commitmentSavings = Number.isFinite(line.commitmentSavings) && line.commitmentSavings >= 0
+      ? line.commitmentSavings
+      : 0;
+    rows.push([
+      line.serviceLabel ?? 'Service',
+      line.detail ?? '',
+      grossAmount.toFixed(2),
+      commitmentSavings.toFixed(2),
+      amount.toFixed(2),
+    ]);
   });
   const total = Number.isFinite(estimate?.total) && estimate.total >= 0 ? estimate.total : 0;
-  rows.push(['Total', '', total.toFixed(2)]);
+  const grossTotal = Number.isFinite(estimate?.grossTotal) && estimate.grossTotal >= 0
+    ? estimate.grossTotal
+    : total;
+  const commitmentSavings = Number.isFinite(estimate?.commitmentSavings) && estimate.commitmentSavings >= 0
+    ? estimate.commitmentSavings
+    : Math.max(0, grossTotal - total);
+  rows.push(['Total', '', grossTotal.toFixed(2), commitmentSavings.toFixed(2), total.toFixed(2)]);
   return rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
 
