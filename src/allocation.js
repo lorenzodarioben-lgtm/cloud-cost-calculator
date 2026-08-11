@@ -43,3 +43,41 @@ export function allocationSummary(estimate) {
     largest: rows[0] ?? null,
   };
 }
+
+/**
+ * Attribute a transparent commitment saving to its affected service rows.
+ * The net estimate remains the source of truth; this companion view explains
+ * why the gross and net plan totals differ.
+ */
+export function buildCommitmentAllocationRows(estimate) {
+  const totalSavings = amount(estimate?.commitmentSavings);
+  const services = Array.isArray(estimate?.services) ? estimate.services : [];
+
+  return services
+    .filter((service) => service?.enabled && amount(service.commitmentSavings) > 0)
+    .slice()
+    .sort((a, b) => amount(b.commitmentSavings) - amount(a.commitmentSavings))
+    .map((service) => {
+      const savings = amount(service.commitmentSavings);
+      return {
+        id: service.id,
+        label: service.label || service.id || 'Service',
+        grossAmount: amount(service.grossAmount),
+        netAmount: amount(service.amount),
+        savings,
+        shareOfSavings: totalSavings > 0 ? savings / totalSavings : 0,
+      };
+    });
+}
+
+/** Headline information for a compact commitment-impact report. */
+export function commitmentAllocationSummary(estimate) {
+  const rows = buildCommitmentAllocationRows(estimate);
+  return {
+    grossTotal: amount(estimate?.grossTotal),
+    netTotal: amount(estimate?.total),
+    savings: amount(estimate?.commitmentSavings),
+    count: rows.length,
+    largest: rows[0] ?? null,
+  };
+}
