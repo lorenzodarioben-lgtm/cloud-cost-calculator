@@ -75,6 +75,10 @@ Run through this before publishing changes. Pair it with `npm run validate`.
   targets still include all saved scenarios.
 - [ ] Load restores a saved workload; Duplicate creates a separately named copy;
   Rename and Delete work.
+- [ ] Reset defaults restores only the working estimate; saved scenarios remain
+  available until the explicit **Clear saved scenarios** action is confirmed.
+- [ ] Clearing saved scenarios removes every scenario without changing the active
+  estimate, and a cancelled confirmation leaves the list intact.
 - [ ] Reloading the page does not break the calculator with saved state present.
 - [ ] More than 50 saved scenarios keeps the newest 50; duplicate/invalid stored
   names do not break scenario controls.
