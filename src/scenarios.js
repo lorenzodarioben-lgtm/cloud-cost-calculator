@@ -218,6 +218,13 @@ export function deleteScenario(storage, id) {
   return store.scenarios;
 }
 
+/** Remove every saved scenario while leaving unrelated local estimate state intact. */
+export function clearScenarios(storage) {
+  const store = emptyStore();
+  writeStore(storage, store);
+  return store.scenarios;
+}
+
 /** Restore one previously deleted scenario without overwriting a newer conflict. */
 export function restoreScenario(storage, candidate) {
   const scenario = sanitizeScenario(candidate);
