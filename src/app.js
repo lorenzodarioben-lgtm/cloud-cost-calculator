@@ -593,9 +593,11 @@ function renderForecast(forecast) {
   forecastFinalOutput.textContent = formatUsd(forecast.finalMonthTotal);
   forecastTotalOutput.textContent = formatUsd(forecast.horizonTotal);
   forecastCommitmentSavingsOutput.textContent = formatUsd(forecast.horizonCommitmentSavings);
-  const growthDetail = forecast.monthlyGrowthPercent > 0
+  const growthDetail = forecast.monthlyTrend === 'growth'
     ? `grows from ${formatUsd(forecast.baseMonthlyTotal)}/mo to ${formatUsd(forecast.finalMonthTotal)}/mo`
-    : `holds at ${formatUsd(forecast.baseMonthlyTotal)}/mo`;
+    : forecast.monthlyTrend === 'decline'
+      ? `declines from ${formatUsd(forecast.baseMonthlyTotal)}/mo to ${formatUsd(forecast.finalMonthTotal)}/mo`
+      : `holds at ${formatUsd(forecast.baseMonthlyTotal)}/mo`;
   const budgetDetail = forecast.firstOverBudgetMonth
     ? ` It first exceeds the budget in month ${forecast.firstOverBudgetMonth}.`
     : forecast.budget > 0
