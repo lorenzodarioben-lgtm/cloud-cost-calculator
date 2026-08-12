@@ -58,6 +58,10 @@ Run through this before publishing changes. Pair it with `npm run validate`.
   difference blank rather than inventing one.
 - [ ] Owner, cost centre, and review note appear in the result context only
   when supplied and round-trip through JSON, local storage, and shared links.
+- [ ] A negative monthly cost change produces a declining forecast with an
+  accurate final-month amount and no misleading growth copy.
+- [ ] The forecast summary includes average monthly spend and the count of
+  over-budget months (or clearly says when no budget is set).
 
 ## Cost breakdown
 
@@ -98,6 +102,8 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 - [ ] Export JSON and Export CSV download files with readable names.
 - [ ] Export forecast CSV downloads the projected monthly cash flow.
 - [ ] Export sensitivity CSV downloads the low/base/high cases with honest budget states.
+- [ ] Copy review brief includes the sample-pricing disclaimer, current estimate,
+  forecast assumptions, readiness evidence, and any supplied review context.
 - [ ] Importing an exported JSON file restores the workload.
 - [ ] Importing malformed JSON shows an error, not a crash.
 - [ ] Importing a non-JSON or file larger than 1 MB shows a clear error before
