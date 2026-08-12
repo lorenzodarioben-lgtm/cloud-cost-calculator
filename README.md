@@ -37,7 +37,8 @@ You can also open `index.html` directly, or run a local static server (see
   remaining or overage, and healthy / watch / risk / over classification with an
   accessible progress bar, a text status label, and a transparent savings target
   when the estimate is over budget.
-- **Planning profile:** a bounded 1-60 month horizon, monthly-growth assumption,
+- **Planning profile:** a bounded 1-60 month horizon, monthly cost-change assumption
+  (including planned reductions),
   contingency reserve, rate-sensitivity envelope, and portable owner/cost-centre/review context.
 - **Transparent commitment what-ifs:** explicit EC2/RDS coverage and covered-cost
   discount assumptions, with gross, modeled saving, and net totals kept separate.
@@ -54,7 +55,8 @@ You can also open `index.html` directly, or run a local static server (see
 - **Accessible cost breakdown** donut chart with a text legend equivalent.
 - **Export / import / share:** named JSON, gross/net estimate CSV, commitment-aware
   forecast CSV, and sensitivity CSV downloads; guarded JSON import, native
-  sharing where supported, and a shareable URL that encodes the workload.
+  sharing where supported, a copyable decision-review brief, and a shareable URL
+  that encodes the workload.
 - **Print-ready reports** that retain planning assumptions and cash flow while
   leaving editing controls off the page.
 - **Reversible reset:** restore the previous workload after resetting defaults.
@@ -132,7 +134,7 @@ annual total          = monthly total x 12
 budget used %         = monthly total / budget x 100   (null when no budget)
 remaining             = budget - monthly total
 overage               = max(0, monthly total - budget)
-month n forecast      = monthly total x (1 + monthly growth)^(n - 1)
+month n forecast      = monthly total x (1 + monthly cost change)^(n - 1)
 low/high rate case    = monthly total x (1 -/+ rate variance)
 ```
 

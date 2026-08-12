@@ -123,7 +123,11 @@ automatically.
   defensive and yields `null` for tampered state. Native sharing falls back to
   a copyable link when unavailable.
 - **Local workflow state** keeps the estimate name out of share URLs and holds
-  one normalized reset snapshot so the reset action is reversible.
+  one normalized reset snapshot so the reset action is reversible; resetting an
+  estimate never deletes saved scenarios.
+- **Review briefs** (`review-brief.js`) generate portable plain text that keeps
+  the sample-pricing disclaimer, estimate, forecast, readiness checks, and
+  entered review context together for tickets or planning notes.
 
 All three funnel back through `normalizeWorkload()`, so no external input can put
 the app into an invalid state.
@@ -131,8 +135,9 @@ the app into an invalid state.
 ## Planning projection
 
 `buildForecast(workload)` starts from the already-calculated monthly total
-(including any explicit contingency reserve), then compounds only the
-user-entered monthly-growth assumption. It returns transparent rows for each
+(including any explicit contingency reserve), then compounds the user-entered
+monthly cost-change assumption, which may model growth or a planned reduction.
+It returns transparent rows for each
 month, a horizon total, final-month run rate, and budget state. It does not call
 AWS or claim to forecast pricing. `compareForecasts()` uses only the shortest
 shared horizon when saved scenarios disagree, preventing a misleading 12-month
