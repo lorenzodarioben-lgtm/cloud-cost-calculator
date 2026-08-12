@@ -16,6 +16,7 @@ import {
   presetWorkload,
 } from './state.js';
 import {
+  clearScenarios,
   deleteScenario,
   duplicateScenario,
   filterScenarios,
@@ -152,6 +153,7 @@ const scenarioList = document.querySelector('[data-scenario-list]');
 const scenarioEmpty = document.querySelector('[data-scenario-empty]');
 const scenarioFilterEmpty = document.querySelector('[data-scenario-filter-empty]');
 const scenarioUndoButton = document.querySelector('[data-scenario-undo]');
+const clearScenariosButton = document.querySelector('[data-scenarios-clear]');
 const scenarioFeedback = document.querySelector('[data-scenario-feedback]');
 const compareTarget = document.querySelector('[data-compare-target]');
 const compareEmpty = document.querySelector('[data-compare-empty]');
@@ -870,6 +872,22 @@ function undoScenarioDelete() {
   renderScenarios();
 }
 
+function clearSavedScenarios() {
+  const scenarios = loadScenarios(scenarioStorage);
+  if (scenarios.length === 0) {
+    setScenarioFeedback('There are no saved scenarios to clear.');
+    return;
+  }
+  if (!window.confirm(`Clear all ${scenarios.length} saved scenarios? This cannot be undone.`)) {
+    return;
+  }
+  clearScenarios(scenarioStorage);
+  deletedScenario = null;
+  scenarioUndoButton.hidden = true;
+  setScenarioFeedback(`Cleared ${scenarios.length} saved scenarios.`);
+  renderScenarios();
+}
+
 function buildScenarioRow(scenario) {
   const li = document.createElement('li');
   li.className = 'scenario';
@@ -1356,6 +1374,7 @@ scenarioForm.addEventListener('submit', (event) => {
 });
 
 scenarioUndoButton.addEventListener('click', undoScenarioDelete);
+clearScenariosButton.addEventListener('click', clearSavedScenarios);
 
 scenarioFilterInput.addEventListener('change', renderScenarios);
 
