@@ -55,7 +55,7 @@ export function buildForecast(input) {
     horizonCommitmentSavings: Math.max(0, horizonGrossTotal - horizonTotal),
     averageMonthlyTotal: horizonMonths > 0 ? horizonTotal / horizonMonths : 0,
     annualizedRunRate: finalMonthTotal * 12,
-    growthAmount: horizonTotal - baseMonthlyTotal * horizonMonths,
+    growthAmount: monthlyGrowthPercent === 0 ? 0 : horizonTotal - baseMonthlyTotal * horizonMonths,
     monthlyTrend: monthlyGrowthPercent > 0 ? 'growth' : monthlyGrowthPercent < 0 ? 'decline' : 'flat',
     budget: workload.budget,
     monthsOverBudget: months.filter((month) => month.overBudget).length,
