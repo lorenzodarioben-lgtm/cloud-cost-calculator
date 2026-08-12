@@ -34,6 +34,19 @@ describe('buildForecast', () => {
     assert.equal(forecast.monthsOverBudget, 1);
   });
 
+  it('compounds a planned monthly decline and keeps the change signed', () => {
+    const workload = createDefaultWorkload();
+    workload.planning = { horizonMonths: 3, monthlyGrowthPercent: -10, contingencyPercent: 0 };
+    const forecast = buildForecast(workload);
+
+    assert.deepEqual(
+      forecast.months.map((month) => Number(month.amount.toFixed(3))),
+      [9.992, 8.993, 8.094],
+    );
+    assert.equal(forecast.monthlyTrend, 'decline');
+    assert.equal(Number(forecast.growthAmount.toFixed(3)), -2.898);
+  });
+
   it('keeps no-budget forecasts informative without pretending a budget check exists', () => {
     const workload = createDefaultWorkload();
     workload.budget = 0;
