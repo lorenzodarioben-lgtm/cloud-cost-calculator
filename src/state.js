@@ -235,7 +235,7 @@ function normalizePlanning(raw, fallback) {
     }),
     monthlyGrowthPercent: clampRange(
       source.monthlyGrowthPercent,
-      0,
+      -LIMITS.monthlyGrowthPercent,
       LIMITS.monthlyGrowthPercent,
       fallback.monthlyGrowthPercent,
     ),
