@@ -126,6 +126,7 @@ const forecastGrowthOutput = document.querySelector('[data-forecast-growth]');
 const forecastFinalOutput = document.querySelector('[data-forecast-final]');
 const forecastAverageOutput = document.querySelector('[data-forecast-average]');
 const forecastTotalOutput = document.querySelector('[data-forecast-total]');
+const forecastBudgetMonthsOutput = document.querySelector('[data-forecast-budget-months]');
 const forecastCommitmentSavingsOutput = document.querySelector('[data-forecast-commitment-savings]');
 const forecastRows = document.querySelector('[data-forecast-rows]');
 const riskSummaryOutput = document.querySelector('[data-risk-summary]');
@@ -594,6 +595,9 @@ function renderForecast(forecast) {
   forecastFinalOutput.textContent = formatUsd(forecast.finalMonthTotal);
   forecastAverageOutput.textContent = formatUsd(forecast.averageMonthlyTotal);
   forecastTotalOutput.textContent = formatUsd(forecast.horizonTotal);
+  forecastBudgetMonthsOutput.textContent = forecast.budget > 0
+    ? `${forecast.monthsOverBudget} of ${forecast.horizonMonths}`
+    : 'No budget';
   forecastCommitmentSavingsOutput.textContent = formatUsd(forecast.horizonCommitmentSavings);
   const growthDetail = forecast.monthlyTrend === 'growth'
     ? `grows from ${formatUsd(forecast.baseMonthlyTotal)}/mo to ${formatUsd(forecast.finalMonthTotal)}/mo`
