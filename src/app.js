@@ -1449,11 +1449,6 @@ presetButtons.forEach((button) => {
 
 resetButton.addEventListener('click', () => {
   resetSnapshot = captureWorkloadSnapshot(readWorkload());
-  try {
-    scenarioStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* ignore storage errors */
-  }
   writeWorkload(createDefaultWorkload());
   render();
   undoResetButton.hidden = false;
