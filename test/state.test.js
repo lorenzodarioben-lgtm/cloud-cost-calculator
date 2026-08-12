@@ -202,7 +202,7 @@ describe('normalizeWorkload', () => {
     const workload = normalizeWorkload({
       planning: {
         horizonMonths: LIMITS.planningHorizonMonths + 1,
-        monthlyGrowthPercent: -1,
+        monthlyGrowthPercent: -(LIMITS.monthlyGrowthPercent + 1),
         contingencyPercent: LIMITS.contingencyPercent + 1,
       },
       metadata: {
@@ -213,11 +213,17 @@ describe('normalizeWorkload', () => {
     });
 
     assert.equal(workload.planning.horizonMonths, LIMITS.planningHorizonMonths);
-    assert.equal(workload.planning.monthlyGrowthPercent, 0);
+    assert.equal(workload.planning.monthlyGrowthPercent, -LIMITS.monthlyGrowthPercent);
     assert.equal(workload.planning.contingencyPercent, LIMITS.contingencyPercent);
     assert.equal(workload.metadata.owner.length, LIMITS.metadataOwnerLength);
     assert.equal(workload.metadata.costCenter, '');
     assert.equal(workload.metadata.notes, '');
+  });
+
+  it('retains a bounded monthly decline assumption', () => {
+    const workload = normalizeWorkload({ planning: { monthlyGrowthPercent: '-4.5' } });
+
+    assert.equal(workload.planning.monthlyGrowthPercent, -4.5);
   });
 
   it('normalizes bounded commitment and rate-risk assumptions', () => {
