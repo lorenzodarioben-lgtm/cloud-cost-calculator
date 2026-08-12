@@ -6,6 +6,7 @@ import {
   SCENARIO_NAME_MAX_LENGTH,
   SCENARIO_STORE_MAX,
   SCENARIO_TAGS,
+  clearScenarios,
   deleteScenario,
   duplicateScenario,
   filterScenarios,
@@ -115,6 +116,16 @@ describe('scenario storage', () => {
     deleteScenario(storage, first.id);
     const remaining = loadScenarios(storage).map((scenario) => scenario.name);
     assert.equal(remaining.includes(first.name), false);
+  });
+
+  it('clears saved scenarios without touching unrelated storage keys', () => {
+    storage.setItem('cloud-cost-calculator-workload', '{"budget":50}');
+    saveScenario(storage, 'A', createDefaultWorkload());
+    saveScenario(storage, 'B', createDefaultWorkload());
+
+    assert.deepEqual(clearScenarios(storage), []);
+    assert.deepEqual(loadScenarios(storage), []);
+    assert.equal(storage.getItem('cloud-cost-calculator-workload'), '{"budget":50}');
   });
 
   it('restores a deleted scenario without clobbering a conflicting save', () => {
