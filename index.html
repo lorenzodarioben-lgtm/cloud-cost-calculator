@@ -252,7 +252,7 @@
 
                 <div class="field">
                   <label for="estimate-notes">Review note</label>
-                  <input id="estimate-notes" name="estimate-notes" type="text" maxlength="1000" autocomplete="off" />
+                  <textarea id="estimate-notes" name="estimate-notes" maxlength="1000" rows="3" autocomplete="off"></textarea>
                 </div>
 
                 <p id="contingency-hint" class="field-hint field-full">
@@ -896,6 +896,7 @@
               <button type="button" class="secondary-link" data-export-json>Export JSON</button>
               <button type="button" class="secondary-link" data-export-csv>Export CSV</button>
               <button type="button" class="secondary-link" data-print-report>Print report</button>
+              <button type="button" class="secondary-link" data-copy-review-brief>Copy review brief</button>
               <button type="button" class="secondary-link" data-share-native hidden>Share estimate</button>
               <button type="button" class="secondary-link" data-copy-link>Copy share link</button>
               <label class="import-label secondary-link">

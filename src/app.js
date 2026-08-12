@@ -39,6 +39,7 @@ import { summarizeCommitmentPolicy } from './commitments.js';
 import { buildRateSensitivity, buildRateSensitivityForecast } from './risk.js';
 import { buildDecisionReadiness } from './readiness.js';
 import { captureWorkloadSnapshot } from './undo.js';
+import { buildReviewBrief } from './review-brief.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -171,6 +172,7 @@ const exportCsvButton = document.querySelector('[data-export-csv]');
 const exportForecastCsvButton = document.querySelector('[data-export-forecast-csv]');
 const exportSensitivityCsvButton = document.querySelector('[data-export-sensitivity-csv]');
 const printReportButton = document.querySelector('[data-print-report]');
+const copyReviewBriefButton = document.querySelector('[data-copy-review-brief]');
 const copyLinkButton = document.querySelector('[data-copy-link]');
 const nativeShareButton = document.querySelector('[data-share-native]');
 const importInput = document.querySelector('[data-import]');
@@ -1254,6 +1256,16 @@ function printReport() {
   window.print();
 }
 
+async function copyReviewBrief() {
+  const brief = buildReviewBrief(readWorkload(), saveEstimateName(estimateNameInput.value));
+  try {
+    await navigator.clipboard.writeText(brief);
+    setShareFeedback('Review brief copied to clipboard.', 'success');
+  } catch {
+    setShareFeedback(`Copy this review brief:\n${brief}`, 'info');
+  }
+}
+
 function exportForecastCsv() {
   const filename = buildFilename(`${saveEstimateName(estimateNameInput.value)}-forecast`, 'csv');
   downloadBlob(toForecastCsv(buildForecast(readWorkload())), 'text/csv', filename);
@@ -1347,6 +1359,7 @@ exportCsvButton.addEventListener('click', exportCsv);
 exportForecastCsvButton.addEventListener('click', exportForecastCsv);
 exportSensitivityCsvButton.addEventListener('click', exportSensitivityCsv);
 printReportButton.addEventListener('click', printReport);
+copyReviewBriefButton.addEventListener('click', copyReviewBrief);
 copyLinkButton.addEventListener('click', copyShareLink);
 nativeShareButton.addEventListener('click', shareEstimate);
 
