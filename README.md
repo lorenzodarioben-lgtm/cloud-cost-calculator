@@ -52,6 +52,8 @@ You can also open `index.html` directly, or run a local static server (see
   context, and an honest shared-horizon cash-flow summary.
 - **Decision-readiness checks** that surface missing review context, budget,
   contingency, sensitivity, and forecast evidence without an opaque score.
+- **Editable-rate audit** that plainly identifies enabled rates which differ
+  from the selected region's bundled sample catalogue.
 - **Accessible cost breakdown** donut chart with a text legend equivalent.
 - **Export / import / share:** named JSON, gross/net estimate CSV, commitment-aware
   forecast CSV, and sensitivity CSV downloads; guarded JSON import, native
@@ -102,6 +104,7 @@ src/
   forecast.js         bounded monthly compounding + shared-horizon comparisons
   commitments.js      stated coverage/discount policy + blended savings
   risk.js             low/base/high rate-sensitivity and forecast stress cases
+  rate-audit.js       entered-rate versus bundled-sample review
   readiness.js        explicit review checks (never a composite score)
   allocation.js       ranked service cost shares + cumulative allocation
   savings.js          measured budget-gap and reduction-target planning

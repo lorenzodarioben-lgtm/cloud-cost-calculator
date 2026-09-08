@@ -872,6 +872,31 @@
             </details>
           </section>
 
+          <section class="card panel" aria-labelledby="rate-audit-title">
+            <div class="panel-head">
+              <div>
+                <p class="section-kicker">Rate review</p>
+                <h3 id="rate-audit-title">Editable rate audit</h3>
+              </div>
+            </div>
+            <p class="forecast-summary" data-rate-audit-summary aria-live="polite"></p>
+            <details class="forecast-details">
+              <summary>Show entered rates against bundled samples</summary>
+              <table class="forecast-table">
+                <caption class="sr-only">Enabled editable rates compared with bundled regional sample rates</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rate</th>
+                    <th scope="col">Bundled sample</th>
+                    <th scope="col">Entered</th>
+                    <th scope="col">Difference</th>
+                  </tr>
+                </thead>
+                <tbody data-rate-audit-rows></tbody>
+              </table>
+            </details>
+          </section>
+
           <section class="card panel readiness-panel" aria-labelledby="readiness-title">
             <div class="panel-head">
               <div>

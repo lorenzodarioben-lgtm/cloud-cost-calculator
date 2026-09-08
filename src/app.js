@@ -40,6 +40,7 @@ import { buildRateSensitivity, buildRateSensitivityForecast } from './risk.js';
 import { buildDecisionReadiness } from './readiness.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import { buildReviewBrief } from './review-brief.js';
+import { buildRateAudit } from './rate-audit.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -137,6 +138,8 @@ const riskHighOutput = document.querySelector('[data-risk-high]');
 const riskRows = document.querySelector('[data-risk-rows]');
 const readinessSummaryOutput = document.querySelector('[data-readiness-summary]');
 const readinessChecks = document.querySelector('[data-readiness-checks]');
+const rateAuditSummary = document.querySelector('[data-rate-audit-summary]');
+const rateAuditRows = document.querySelector('[data-rate-audit-rows]');
 const breakdownBody = document.querySelector('[data-breakdown-body]');
 const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
 const breakdownChart = document.querySelector('[data-breakdown-chart]');
@@ -696,6 +699,27 @@ function renderDecisionReadiness(workload) {
   });
 }
 
+function renderRateAudit(workload) {
+  const audit = buildRateAudit(workload);
+  rateAuditSummary.textContent = audit.overrideCount === 0
+    ? 'Every enabled rate matches the selected region’s bundled sample catalogue.'
+    : `${audit.overrideCount} enabled ${audit.overrideCount === 1 ? 'rate differs' : 'rates differ'} from the bundled sample catalogue. Review the entered assumptions before sharing.`;
+  rateAuditRows.replaceChildren();
+  audit.entries.forEach((entry) => {
+    const tr = document.createElement('tr');
+    const difference = entry.overridden
+      ? `${entry.difference > 0 ? '+' : '-'}${formatUsd(Math.abs(entry.difference))}${entry.differencePercent === null ? '' : ` (${entry.differencePercent > 0 ? '+' : ''}${formatPercent(entry.differencePercent)})`}`
+      : 'Matches sample';
+    tr.append(
+      cell(entry.label, 'forecast-month'),
+      cell(formatUsd(entry.sampleRate), 'num', 'Bundled sample rate'),
+      cell(formatUsd(entry.enteredRate), 'num', 'Entered rate'),
+      cell(difference, 'num', 'Difference'),
+    );
+    rateAuditRows.append(tr);
+  });
+}
+
 function renderSavingsPlan(estimate, forecast) {
   const plan = buildSavingsPlan(estimate);
   const forecastPlan = buildForecastSavingsPlan(forecast);
@@ -802,6 +826,7 @@ function render() {
   renderAllocation(estimate);
   renderForecast(forecast);
   renderRateSensitivity(sensitivity, sensitivityForecast);
+  renderRateAudit(workload);
   renderDecisionReadiness(workload);
   regionTag.textContent = region.id;
   noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
