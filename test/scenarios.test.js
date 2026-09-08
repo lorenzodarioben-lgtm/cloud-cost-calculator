@@ -10,12 +10,14 @@ import {
   deleteScenario,
   duplicateScenario,
   filterScenarios,
+  getBaseline,
   getScenario,
   loadScenarios,
   readStore,
   renameScenario,
   restoreScenario,
   saveScenario,
+  setBaseline,
 } from '../src/scenarios.js';
 import { createDefaultWorkload } from '../src/state.js';
 
@@ -116,6 +118,19 @@ describe('scenario storage', () => {
     deleteScenario(storage, first.id);
     const remaining = loadScenarios(storage).map((scenario) => scenario.name);
     assert.equal(remaining.includes(first.name), false);
+  });
+
+  it('keeps one explicit baseline and clears it when that scenario is deleted', () => {
+    saveScenario(storage, 'Current', createDefaultWorkload());
+    saveScenario(storage, 'Option', createDefaultWorkload());
+    const [option, current] = loadScenarios(storage);
+
+    assert.equal(setBaseline(storage, current.id).name, 'Current');
+    assert.equal(getBaseline(storage).id, current.id);
+    assert.equal(setBaseline(storage, option.id).id, option.id);
+    assert.equal(getBaseline(storage).id, option.id);
+    deleteScenario(storage, option.id);
+    assert.equal(getBaseline(storage), null);
   });
 
   it('clears saved scenarios without touching unrelated storage keys', () => {

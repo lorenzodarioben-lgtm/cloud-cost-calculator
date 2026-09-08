@@ -10,7 +10,7 @@
 
 import { normalizeWorkload } from './state.js';
 
-export const SCENARIO_STORE_VERSION = 2;
+export const SCENARIO_STORE_VERSION = 3;
 export const SCENARIO_NAME_MAX_LENGTH = 60;
 export const SCENARIO_DESCRIPTION_MAX_LENGTH = 240;
 export const SCENARIO_STORE_MAX = 50;
@@ -19,7 +19,7 @@ const STORAGE_KEY = 'cloud-cost-calculator-scenarios';
 const SCENARIO_TAG_SET = new Set(SCENARIO_TAGS);
 
 function emptyStore() {
-  return { version: SCENARIO_STORE_VERSION, scenarios: [] };
+  return { version: SCENARIO_STORE_VERSION, baselineId: null, scenarios: [] };
 }
 
 function makeId() {
@@ -97,7 +97,11 @@ function migrate(parsed) {
       break;
     }
   }
-  return { version: SCENARIO_STORE_VERSION, scenarios };
+  const baselineId = typeof parsed.baselineId === 'string'
+    && scenarios.some((scenario) => scenario.id === parsed.baselineId)
+    ? parsed.baselineId
+    : null;
+  return { version: SCENARIO_STORE_VERSION, baselineId, scenarios };
 }
 
 /** Read the full, sanitized store. Never throws. */
@@ -172,6 +176,9 @@ export function saveScenario(storage, name, workload, attributes) {
     store.scenarios.unshift(entry);
   }
   store.scenarios = store.scenarios.slice(0, SCENARIO_STORE_MAX);
+  if (!store.scenarios.some((scenario) => scenario.id === store.baselineId)) {
+    store.baselineId = null;
+  }
   writeStore(storage, store);
   return store.scenarios;
 }
@@ -214,8 +221,34 @@ export function duplicateScenario(storage, id) {
 export function deleteScenario(storage, id) {
   const store = readStore(storage);
   store.scenarios = store.scenarios.filter((scenario) => scenario.id !== id);
+  if (store.baselineId === id) {
+    store.baselineId = null;
+  }
   writeStore(storage, store);
   return store.scenarios;
+}
+
+/** Return the one saved scenario chosen as the comparison baseline, if any. */
+export function getBaseline(storage) {
+  const store = readStore(storage);
+  return store.scenarios.find((scenario) => scenario.id === store.baselineId) ?? null;
+}
+
+/** Set or clear the saved comparison baseline. Invalid ids leave it unchanged. */
+export function setBaseline(storage, id) {
+  const store = readStore(storage);
+  if (id === null) {
+    store.baselineId = null;
+    writeStore(storage, store);
+    return null;
+  }
+  const scenario = store.scenarios.find((entry) => entry.id === id);
+  if (!scenario) {
+    return getBaseline(storage);
+  }
+  store.baselineId = scenario.id;
+  writeStore(storage, store);
+  return scenario;
 }
 
 /** Remove every saved scenario while leaving unrelated local estimate state intact. */

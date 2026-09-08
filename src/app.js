@@ -20,12 +20,14 @@ import {
   deleteScenario,
   duplicateScenario,
   filterScenarios,
+  getBaseline,
   getScenario,
   loadScenarios,
   renameScenario,
   resolveStorage,
   restoreScenario,
   saveScenario,
+  setBaseline,
   SCENARIO_TAGS,
 } from './scenarios.js';
 import { compareEstimates, comparePlanningPolicies } from './compare.js';
@@ -999,6 +1001,13 @@ function buildScenarioRow(scenario) {
   tag.className = 'scenario-tag';
   tag.textContent = scenarioTagLabel(scenario.tag);
   heading.append(name, tag);
+  const isBaseline = getBaseline(scenarioStorage)?.id === scenario.id;
+  if (isBaseline) {
+    const baseline = document.createElement('span');
+    baseline.className = 'scenario-tag';
+    baseline.textContent = 'Comparison baseline';
+    heading.append(baseline);
+  }
   const meta = document.createElement('span');
   meta.className = 'scenario-meta';
   meta.textContent = scenarioMeta(scenario);
@@ -1018,6 +1027,7 @@ function buildScenarioRow(scenario) {
   actions.className = 'scenario-actions';
   const load = actionButton('Load', 'data-load');
   const duplicate = actionButton('Duplicate', 'data-duplicate');
+  const baseline = actionButton(isBaseline ? 'Clear baseline' : 'Set baseline', 'data-baseline');
   const rename = actionButton('Rename', 'data-rename');
   const remove = actionButton('Delete', 'data-delete', 'danger');
   load.addEventListener('click', () => {
@@ -1027,6 +1037,16 @@ function buildScenarioRow(scenario) {
   });
   duplicate.addEventListener('click', () => {
     duplicateScenario(scenarioStorage, scenario.id);
+    renderScenarios();
+  });
+  baseline.addEventListener('click', () => {
+    const selected = setBaseline(scenarioStorage, isBaseline ? null : scenario.id);
+    if (selected) {
+      compareTarget.value = selected.id;
+      setScenarioFeedback(`“${selected.name}” is now the comparison baseline.`);
+    } else {
+      setScenarioFeedback('Cleared the comparison baseline.');
+    }
     renderScenarios();
   });
   rename.addEventListener('click', () => {
@@ -1041,7 +1061,7 @@ function buildScenarioRow(scenario) {
     }
     renderScenarios();
   });
-  actions.append(load, duplicate, rename, remove);
+  actions.append(load, duplicate, baseline, rename, remove);
 
   li.append(main, actions);
   return li;
@@ -1081,6 +1101,11 @@ function populateCompareTargets(scenarios) {
   });
   if (scenarios.some((scenario) => scenario.id === previous)) {
     compareTarget.value = previous;
+  } else {
+    const baseline = getBaseline(scenarioStorage);
+    if (baseline) {
+      compareTarget.value = baseline.id;
+    }
   }
 }
 

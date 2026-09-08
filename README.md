@@ -48,7 +48,8 @@ You can also open `index.html` directly, or run a local static server (see
 - **Cost allocation report** with ranked service shares and cumulative spend.
 - **Complete workload presets** (development, portfolio, production, data-heavy).
 - **Named scenarios** saved to local storage, with decision status, notes,
-  filtering, load, duplicate, rename, and delete.
+  filtering, load, duplicate, rename, delete, and an explicit comparison
+  baseline.
 - **Scenario comparison** with per-service/monthly/annual deltas, commitment-policy
   context, and an honest shared-horizon cash-flow summary.
 - **Decision-readiness checks** that surface missing review context, budget,
