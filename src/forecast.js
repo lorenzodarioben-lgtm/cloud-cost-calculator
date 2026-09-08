@@ -65,6 +65,36 @@ export function buildForecast(input) {
 }
 
 /**
+ * Group a monthly forecast into auditable planning years. The final row may
+ * contain fewer than 12 months when the selected horizon is not a full year.
+ */
+export function buildAnnualRollups(forecast) {
+  const months = Array.isArray(forecast?.months) ? forecast.months : [];
+  const rows = [];
+  for (let start = 0; start < months.length; start += 12) {
+    const period = months.slice(start, start + 12);
+    const amount = period.reduce((total, month) => total + positiveAmount(month?.amount), 0);
+    const grossAmount = period.reduce((total, month) => total + positiveAmount(month?.grossAmount ?? month?.amount), 0);
+    const commitmentSavings = period.reduce(
+      (total, month) => total + positiveAmount(month?.commitmentSavings),
+      0,
+    );
+    rows.push({
+      year: rows.length + 1,
+      startMonth: start + 1,
+      endMonth: start + period.length,
+      months: period.length,
+      amount,
+      grossAmount,
+      commitmentSavings,
+      averageMonthlyTotal: period.length > 0 ? amount / period.length : 0,
+      overBudgetMonths: period.filter((month) => month?.overBudget === true).length,
+    });
+  }
+  return rows;
+}
+
+/**
  * Compare two workload forecasts over the horizon they genuinely share.
  * Scenarios may deliberately use different horizons, so the result never
  * silently compares a 12-month plan with a 24-month plan as if they matched.

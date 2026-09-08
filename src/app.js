@@ -6,7 +6,7 @@ import {
   getBudgetMessage,
 } from './calculator.js';
 import { buildRecommendations } from './recommendations.js';
-import { buildForecast, compareForecasts } from './forecast.js';
+import { buildAnnualRollups, buildForecast, compareForecasts } from './forecast.js';
 import { createDonutSvg, createLegendItems } from './charts.js';
 import {
   LIMITS,
@@ -131,6 +131,7 @@ const forecastTotalOutput = document.querySelector('[data-forecast-total]');
 const forecastBudgetMonthsOutput = document.querySelector('[data-forecast-budget-months]');
 const forecastCommitmentSavingsOutput = document.querySelector('[data-forecast-commitment-savings]');
 const forecastRows = document.querySelector('[data-forecast-rows]');
+const forecastAnnualRows = document.querySelector('[data-forecast-annual-rows]');
 const riskSummaryOutput = document.querySelector('[data-risk-summary]');
 const riskLowOutput = document.querySelector('[data-risk-low]');
 const riskBaseOutput = document.querySelector('[data-risk-base]');
@@ -696,6 +697,25 @@ function renderDecisionReadiness(workload) {
     content.append(title, detail);
     row.append(status, content);
     readinessChecks.append(row);
+  });
+
+  forecastAnnualRows.replaceChildren();
+  buildAnnualRollups(forecast).forEach((year) => {
+    const tr = document.createElement('tr');
+    const range = year.months === 12
+      ? `Year ${year.year} · months ${year.startMonth}–${year.endMonth}`
+      : `Year ${year.year} · months ${year.startMonth}–${year.endMonth} (${year.months} months)`;
+    const budgetStatus = forecast.budget > 0
+      ? `${year.overBudgetMonths} ${year.overBudgetMonths === 1 ? 'month' : 'months'} over budget`
+      : 'No budget set';
+    tr.append(
+      cell(range, 'forecast-month'),
+      cell(formatUsd(year.amount), 'num', 'Projected total'),
+      cell(formatUsd(year.averageMonthlyTotal), 'num', 'Average monthly'),
+      cell(formatUsd(year.commitmentSavings), 'num', 'Commitment saving'),
+      cell(budgetStatus, 'num', 'Budget status'),
+    );
+    forecastAnnualRows.append(tr);
   });
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildForecast, compareForecasts } from '../src/forecast.js';
+import { buildAnnualRollups, buildForecast, compareForecasts } from '../src/forecast.js';
 import { createDefaultWorkload } from '../src/state.js';
 import { estimateWorkload } from '../src/calculator.js';
 
@@ -124,5 +124,28 @@ describe('compareForecasts', () => {
 
     assert.equal(comparison.active.horizonTotal, 0);
     assert.equal(comparison.horizonPercent, null);
+  });
+});
+
+describe('buildAnnualRollups', () => {
+  it('groups a multi-year forecast and retains a partial final planning year', () => {
+    const workload = createDefaultWorkload();
+    workload.budget = 10;
+    workload.planning = { horizonMonths: 14, monthlyGrowthPercent: 0, contingencyPercent: 0, rateVariancePercent: 0 };
+    const rows = buildAnnualRollups(buildForecast(workload));
+
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows.map((row) => [row.startMonth, row.endMonth, row.months]), [[1, 12, 12], [13, 14, 2]]);
+    assert.equal(Number(rows[0].amount.toFixed(3)), 119.904);
+    assert.equal(rows[0].overBudgetMonths, 0);
+  });
+
+  it('keeps malformed forecast data safe', () => {
+    assert.deepEqual(buildAnnualRollups(null), []);
+    const [row] = buildAnnualRollups({ months: [{ amount: Infinity, grossAmount: -1, commitmentSavings: NaN }] });
+    assert.deepEqual(row, {
+      year: 1, startMonth: 1, endMonth: 1, months: 1,
+      amount: 0, grossAmount: 0, commitmentSavings: 0, averageMonthlyTotal: 0, overBudgetMonths: 0,
+    });
   });
 });

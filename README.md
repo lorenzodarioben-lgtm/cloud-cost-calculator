@@ -43,7 +43,8 @@ You can also open `index.html` directly, or run a local static server (see
 - **Transparent commitment what-ifs:** explicit EC2/RDS coverage and covered-cost
   discount assumptions, with gross, modeled saving, and net totals kept separate.
 - **Forecast-aware recommendations and savings planning** that identify a later
-  budget crossing as well as today's budget gap.
+  budget crossing as well as today's budget gap, with annual planning rollups
+  for multi-year horizons.
 - **Cost allocation report** with ranked service shares and cumulative spend.
 - **Complete workload presets** (development, portfolio, production, data-heavy).
 - **Named scenarios** saved to local storage, with decision status, notes,
