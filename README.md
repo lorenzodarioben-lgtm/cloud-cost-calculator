@@ -45,6 +45,8 @@ You can also open `index.html` directly, or run a local static server (see
 - **Forecast-aware recommendations and savings planning** that identify a later
   budget crossing as well as today's budget gap, with annual planning rollups
   for multi-year horizons.
+- **Budget-trajectory milestones** that show when the forecast first reaches
+  watch, risk, at-budget, and over-budget stages.
 - **Cost allocation report** with ranked service shares and cumulative spend.
 - **Complete workload presets** (development, portfolio, production, data-heavy).
 - **Named scenarios** saved to local storage, with decision status, notes,
@@ -104,6 +106,7 @@ src/
   pricing.js          region-aware sample pricing catalogue
   calculator.js       estimateWorkload() + formatting + budget classification
   forecast.js         bounded monthly compounding + shared-horizon comparisons
+  budget-milestones.js forecast warning-threshold timing
   commitments.js      stated coverage/discount policy + blended savings
   risk.js             low/base/high rate-sensitivity and forecast stress cases
   rate-audit.js       entered-rate versus bundled-sample review

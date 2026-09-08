@@ -856,6 +856,28 @@
             </details>
           </section>
 
+          <section class="card panel" aria-labelledby="budget-milestones-title">
+            <div class="panel-head">
+              <div>
+                <p class="section-kicker">Budget trajectory</p>
+                <h3 id="budget-milestones-title">Forecast warning milestones</h3>
+              </div>
+            </div>
+            <p class="forecast-summary" data-budget-milestone-summary aria-live="polite"></p>
+            <table class="forecast-table">
+              <caption class="sr-only">Forecast months when budget warning thresholds are first reached</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Threshold</th>
+                  <th scope="col">Budget used</th>
+                  <th scope="col">First reached</th>
+                  <th scope="col">Projected cost</th>
+                </tr>
+              </thead>
+              <tbody data-budget-milestone-rows></tbody>
+            </table>
+          </section>
+
           <section class="card panel risk-panel" aria-labelledby="risk-title">
             <div class="panel-head">
               <div>

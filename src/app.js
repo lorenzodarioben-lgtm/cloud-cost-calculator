@@ -2,6 +2,7 @@ import {
   budgetStateLabel,
   estimateWorkload,
   formatPercent,
+  formatRate,
   formatUsd,
   getBudgetMessage,
 } from './calculator.js';
@@ -43,6 +44,7 @@ import { buildDecisionReadiness } from './readiness.js';
 import { captureWorkloadSnapshot } from './undo.js';
 import { buildReviewBrief } from './review-brief.js';
 import { buildRateAudit } from './rate-audit.js';
+import { buildBudgetMilestones } from './budget-milestones.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -134,6 +136,8 @@ const forecastBudgetMonthsOutput = document.querySelector('[data-forecast-budget
 const forecastCommitmentSavingsOutput = document.querySelector('[data-forecast-commitment-savings]');
 const forecastRows = document.querySelector('[data-forecast-rows]');
 const forecastAnnualRows = document.querySelector('[data-forecast-annual-rows]');
+const budgetMilestoneSummary = document.querySelector('[data-budget-milestone-summary]');
+const budgetMilestoneRows = document.querySelector('[data-budget-milestone-rows]');
 const riskSummaryOutput = document.querySelector('[data-risk-summary]');
 const riskLowOutput = document.querySelector('[data-risk-low]');
 const riskBaseOutput = document.querySelector('[data-risk-base]');
@@ -721,6 +725,30 @@ function renderDecisionReadiness(workload) {
   });
 }
 
+function renderBudgetMilestones(forecast) {
+  const trajectory = buildBudgetMilestones(forecast);
+  budgetMilestoneRows.replaceChildren();
+  if (trajectory.status === 'no-budget') {
+    budgetMilestoneSummary.textContent = 'Set a monthly budget to map forecast warning thresholds.';
+    return;
+  }
+  const first = trajectory.milestones.find((milestone) => milestone.firstMonth !== null);
+  budgetMilestoneSummary.textContent = first
+    ? `At the entered monthly growth assumption, the forecast first reaches the ${first.label.toLowerCase()} in month ${first.firstMonth}.`
+    : `The forecast remains below the watch threshold for all ${forecast.horizonMonths} months.`;
+  trajectory.milestones.forEach((milestone) => {
+    const tr = document.createElement('tr');
+    const timing = milestone.firstMonth === null ? 'Not reached in horizon' : `Month ${milestone.firstMonth}`;
+    tr.append(
+      cell(milestone.label, 'forecast-month'),
+      cell(formatPercent(milestone.thresholdPercent), 'num', 'Budget used'),
+      cell(timing, 'num', 'First reached'),
+      cell(milestone.amount === null ? '—' : formatUsd(milestone.amount), 'num', 'Projected cost'),
+    );
+    budgetMilestoneRows.append(tr);
+  });
+}
+
 function renderRateAudit(workload) {
   const audit = buildRateAudit(workload);
   rateAuditSummary.textContent = audit.overrideCount === 0
@@ -730,12 +758,12 @@ function renderRateAudit(workload) {
   audit.entries.forEach((entry) => {
     const tr = document.createElement('tr');
     const difference = entry.overridden
-      ? `${entry.difference > 0 ? '+' : '-'}${formatUsd(Math.abs(entry.difference))}${entry.differencePercent === null ? '' : ` (${entry.differencePercent > 0 ? '+' : ''}${formatPercent(entry.differencePercent)})`}`
+      ? `${entry.difference > 0 ? '+' : '-'}${formatRate(Math.abs(entry.difference))}${entry.differencePercent === null ? '' : ` (${entry.differencePercent > 0 ? '+' : ''}${formatPercent(entry.differencePercent)})`}`
       : 'Matches sample';
     tr.append(
       cell(entry.label, 'forecast-month'),
-      cell(formatUsd(entry.sampleRate), 'num', 'Bundled sample rate'),
-      cell(formatUsd(entry.enteredRate), 'num', 'Entered rate'),
+      cell(formatRate(entry.sampleRate), 'num', 'Bundled sample rate'),
+      cell(formatRate(entry.enteredRate), 'num', 'Entered rate'),
       cell(difference, 'num', 'Difference'),
     );
     rateAuditRows.append(tr);
@@ -847,6 +875,7 @@ function render() {
   renderSavingsPlan(estimate, forecast);
   renderAllocation(estimate);
   renderForecast(forecast);
+  renderBudgetMilestones(forecast);
   renderRateSensitivity(sensitivity, sensitivityForecast);
   renderRateAudit(workload);
   renderDecisionReadiness(workload);
