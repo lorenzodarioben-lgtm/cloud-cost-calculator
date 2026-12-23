@@ -8,7 +8,7 @@ import {
 } from './calculator.js';
 import { buildRecommendations } from './recommendations.js';
 import { buildAnnualRollups, buildForecast, compareForecasts } from './forecast.js';
-import { createDonutSvg, createLegendItems } from './charts.js';
+import { breakdownData } from './charts.js';
 import {
   LIMITS,
   createDefaultWorkload,
@@ -45,6 +45,16 @@ import { captureWorkloadSnapshot } from './undo.js';
 import { buildReviewBrief } from './review-brief.js';
 import { buildRateAudit } from './rate-audit.js';
 import { buildBudgetMilestones } from './budget-milestones.js';
+import { WEATHER_WORDS, linearToCss } from './scene/sky.js';
+import { onPageMove, page, track } from './scene/page.js';
+import { SkyScene } from './scene/scene.js';
+import { enhanceDials, paintSlider } from './ui/controls.js';
+import { createBarometer } from './ui/barometer.js';
+import { ForecastChart, monthStatus } from './ui/forecast-chart.js';
+import { addFeel, slidingMarker } from './ui/feel.js';
+import { LobeLabels } from './ui/lobe-labels.js';
+import { postcardSvg } from './ui/postcard.js';
+import { countTo, setText } from './ui/tween.js';
 import {
   DEFAULT_REGION,
   PRICING_NOTES,
@@ -113,10 +123,7 @@ const commitmentSummaryOutput = document.querySelector('[data-commitment-summary
 const reportContext = document.querySelector('[data-report-context]');
 const estimateUpdate = document.querySelector('[data-estimate-update]');
 const statusBadge = document.querySelector('[data-status-badge]');
-const budgetPercentOutput = document.querySelector('[data-budget-percent]');
 const progressEl = document.querySelector('[data-progress]');
-const progressFill = document.querySelector('[data-progress-fill]');
-const budgetAmountOutput = document.querySelector('[data-budget-amount]');
 const remainingLabel = document.querySelector('[data-remaining-label]');
 const remainingOutput = document.querySelector('[data-remaining]');
 const recommendationList = document.querySelector('[data-recommendations]');
@@ -139,20 +146,12 @@ const forecastAnnualRows = document.querySelector('[data-forecast-annual-rows]')
 const budgetMilestoneSummary = document.querySelector('[data-budget-milestone-summary]');
 const budgetMilestoneRows = document.querySelector('[data-budget-milestone-rows]');
 const riskSummaryOutput = document.querySelector('[data-risk-summary]');
-const riskLowOutput = document.querySelector('[data-risk-low]');
-const riskBaseOutput = document.querySelector('[data-risk-base]');
-const riskHighOutput = document.querySelector('[data-risk-high]');
 const riskRows = document.querySelector('[data-risk-rows]');
 const readinessSummaryOutput = document.querySelector('[data-readiness-summary]');
 const readinessChecks = document.querySelector('[data-readiness-checks]');
 const rateAuditSummary = document.querySelector('[data-rate-audit-summary]');
 const rateAuditRows = document.querySelector('[data-rate-audit-rows]');
-const breakdownBody = document.querySelector('[data-breakdown-body]');
-const breakdownEmpty = document.querySelector('[data-breakdown-empty]');
-const breakdownChart = document.querySelector('[data-breakdown-chart]');
-const breakdownLegend = document.querySelector('[data-breakdown-legend]');
 const noteOutput = document.querySelector('[data-pricing-note]');
-const regionTag = document.querySelector('[data-region-tag]');
 const presetButtons = document.querySelectorAll('[data-hours-preset]');
 const presetBar = document.querySelector('[data-preset-buttons]');
 const resetButton = document.querySelector('[data-reset]');
@@ -189,11 +188,53 @@ const importInput = document.querySelector('[data-import]');
 const shareFeedback = document.querySelector('[data-share-feedback]');
 const themeButtons = document.querySelectorAll('[data-theme-choice]');
 const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const root = document.documentElement;
+const barAmount = document.querySelector('[data-bar-amount]');
+const barStatus = document.querySelector('[data-bar-status]');
+const heroStatus = document.querySelector('[data-hero-status]');
+const weatherWord = document.querySelector('[data-weather-word]');
+const heroBudget = document.querySelector('[data-hero-budget]');
+const heroBudgetValue = document.querySelector('[data-hero-budget-value]');
+const regionHint = document.querySelector('[data-region-hint]');
+const serviceCosts = new Map(
+  [...document.querySelectorAll('[data-service-cost]')].map((element) => [element.dataset.serviceCost, element]),
+);
+const strata = document.querySelector('[data-strata]');
+const monthScrub = document.querySelector('[data-month-scrub]');
+const monthLabel = document.querySelector('[data-month-label]');
+const monthStatusOutput = document.querySelector('[data-month-status]');
+const playButton = document.querySelector('[data-play]');
+const playLabel = document.querySelector('[data-play-label]');
+const soundButton = document.querySelector('[data-sound]');
+const forecastLedger = document.querySelector('[data-lazy="forecast"]');
+const comparePanel = document.querySelector('[data-compare-panel]');
 
 const scenarioStorage = resolveStorage();
 let editingScenarioId = null;
 let resetSnapshot = null;
 let deletedScenario = null;
+let current = null;
+let sky = null;
+let openedService = null;
+let sound = null;
+let highlighted = null;
+let previewMonth = 1;
+let playTimer = null;
+let renderQueued = false;
+let printing = false;
+
+const syncDials = enhanceDials();
+const setBarometer = createBarometer(progressEl);
+const forecastChart = new ForecastChart(document.querySelector('[data-forecast-chart]'), (month) => {
+  stopPlaying();
+  setPreviewMonth(month);
+});
+const labels = new LobeLabels({
+  layer: document.querySelector('[data-lobe-layer]'),
+  onHover: (id) => highlightService(id),
+  onSelect: (id) => openService(id),
+});
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -300,9 +341,11 @@ function populatePresets() {
 
 function applyPreset(presetId, button) {
   clearResetUndo();
+  sky?.blow(1);
   writeWorkload(presetWorkload(presetId, currentRegion()));
   render();
   button.setAttribute('aria-pressed', 'true');
+  announceEstimateUpdate();
 }
 
 /** Deselect any active preset chip (called whenever the config diverges). */
@@ -490,15 +533,21 @@ function writeWorkload(workload) {
   OPTIONAL_SERVICES.forEach((serviceId) => {
     reflectServiceEnabled(serviceId, normalized.services[serviceId].enabled);
   });
+  syncDials();
 }
 
-function buildLineItem(label, value) {
+function buildLineItem(label, value, detail) {
   const li = document.createElement('li');
   const name = document.createElement('span');
   name.textContent = label;
   const amount = document.createElement('strong');
   amount.textContent = value;
   li.append(name, amount);
+  if (detail) {
+    const how = document.createElement('small');
+    how.textContent = detail;
+    name.append(how);
+  }
   return li;
 }
 
@@ -509,37 +558,44 @@ function renderLineItems(estimate) {
     return;
   }
   estimate.lineItems.forEach((item) => {
-    lineItems.append(buildLineItem(item.label, formatUsd(item.amount)));
+    lineItems.append(buildLineItem(item.label, formatUsd(item.amount), item.detail));
   });
 }
 
 function renderBudgetHealth(estimate) {
-  annualOutput.textContent = formatUsd(estimate.annualTotal);
-  statusBadge.textContent = budgetStateLabel(estimate.budgetStatus);
-  budgetAmountOutput.textContent = formatUsd(estimate.budget);
+  countTo(totalOutput, estimate.total, formatUsd);
+  countTo(annualOutput, estimate.annualTotal, formatUsd);
+  const label = budgetStateLabel(estimate.budgetStatus);
+  setText(statusBadge, label);
 
   const hasBudget = estimate.budgetStatus !== 'no-budget';
-  budgetPercentOutput.textContent = hasBudget ? formatPercent(estimate.budgetUsedPercent) : 'n/a';
-
-  const percent = hasBudget ? Math.min(100, estimate.budgetUsedPercent) : 0;
-  progressFill.style.width = `${percent}%`;
-  progressEl.setAttribute('aria-valuenow', String(Math.round(percent)));
+  progressEl.setAttribute('aria-valuenow', String(hasBudget ? Math.round(Math.min(100, estimate.budgetUsedPercent)) : 0));
   progressEl.setAttribute(
     'aria-valuetext',
-    hasBudget
-      ? `${formatPercent(estimate.budgetUsedPercent)} of budget used`
-      : 'No budget set',
+    hasBudget ? `${formatPercent(estimate.budgetUsedPercent)} of budget used` : 'No budget set',
   );
+  setBarometer(estimate.budgetUsedPercent, estimate.budgetStatus);
 
   if (estimate.overBudget) {
-    remainingLabel.textContent = 'Over by';
-    remainingOutput.textContent = formatUsd(estimate.overage);
+    setText(remainingLabel, 'Over by');
+    countTo(remainingOutput, estimate.overage, formatUsd);
   } else {
-    remainingLabel.textContent = 'Remaining';
-    remainingOutput.textContent = hasBudget ? formatUsd(estimate.remaining) : 'n/a';
+    setText(remainingLabel, 'Remaining');
+    if (hasBudget) {
+      countTo(remainingOutput, estimate.remaining, formatUsd);
+    } else {
+      remainingOutput.tweenValue = undefined;
+      setText(remainingOutput, 'n/a');
+    }
   }
 
-  budgetMessage.textContent = getBudgetMessage(estimate);
+  const message = getBudgetMessage(estimate);
+  setText(budgetMessage, message);
+  setText(heroStatus, message);
+  setText(weatherWord, WEATHER_WORDS[estimate.budgetStatus]);
+  setText(barAmount, `${formatUsd(estimate.total)}/mo`);
+  setText(barStatus, label);
+  setText(heroBudgetValue, estimate.budget > 0 ? formatUsd(estimate.budget).replace(/\.00$/, '') : 'None');
 }
 
 function renderCommitmentImpact(estimate) {
@@ -625,6 +681,32 @@ function renderForecast(forecast) {
     ? ` Modeled commitment assumptions reduce the horizon by ${formatUsd(forecast.horizonCommitmentSavings)}.`
     : '';
   forecastSummaryOutput.textContent = `Over ${forecast.horizonMonths} months, this plan ${growthDetail} for ${formatUsd(forecast.horizonTotal)} in projected spend.${budgetDetail}${commitmentDetail}`;
+  renderForecastLedger(forecast);
+}
+
+/** Up to 60 rows: only built while the ledger is open. */
+function renderForecastLedger(forecast) {
+  if (!forecastLedger.open && !printing) {
+    return;
+  }
+  forecastAnnualRows.replaceChildren();
+  buildAnnualRollups(forecast).forEach((year) => {
+    const tr = document.createElement('tr');
+    const range = year.months === 12
+      ? `Year ${year.year} · months ${year.startMonth}–${year.endMonth}`
+      : `Year ${year.year} · months ${year.startMonth}–${year.endMonth} (${year.months} months)`;
+    const budgetStatus = forecast.budget > 0
+      ? `${year.overBudgetMonths} ${year.overBudgetMonths === 1 ? 'month' : 'months'} over budget`
+      : 'No budget set';
+    tr.append(
+      cell(range, 'forecast-month'),
+      cell(formatUsd(year.amount), 'num', 'Projected total'),
+      cell(formatUsd(year.averageMonthlyTotal), 'num', 'Average monthly'),
+      cell(formatUsd(year.commitmentSavings), 'num', 'Commitment saving'),
+      cell(budgetStatus, 'num', 'Budget status'),
+    );
+    forecastAnnualRows.append(tr);
+  });
 
   forecastRows.replaceChildren();
   forecast.months.forEach((month) => {
@@ -646,10 +728,6 @@ function renderForecast(forecast) {
 }
 
 function renderRateSensitivity(sensitivity, sensitivityForecast) {
-  riskLowOutput.textContent = formatUsd(sensitivity.low.total);
-  riskBaseOutput.textContent = formatUsd(sensitivity.base.total);
-  riskHighOutput.textContent = formatUsd(sensitivity.high.total);
-
   const highForecast = sensitivityForecast.high;
   const forecastDetail = highForecast.firstOverBudgetMonth
     ? ` In the higher-rate case, the forecast first exceeds the budget in month ${highForecast.firstOverBudgetMonth}.`
@@ -703,25 +781,6 @@ function renderDecisionReadiness(workload) {
     content.append(title, detail);
     row.append(status, content);
     readinessChecks.append(row);
-  });
-
-  forecastAnnualRows.replaceChildren();
-  buildAnnualRollups(forecast).forEach((year) => {
-    const tr = document.createElement('tr');
-    const range = year.months === 12
-      ? `Year ${year.year} · months ${year.startMonth}–${year.endMonth}`
-      : `Year ${year.year} · months ${year.startMonth}–${year.endMonth} (${year.months} months)`;
-    const budgetStatus = forecast.budget > 0
-      ? `${year.overBudgetMonths} ${year.overBudgetMonths === 1 ? 'month' : 'months'} over budget`
-      : 'No budget set';
-    tr.append(
-      cell(range, 'forecast-month'),
-      cell(formatUsd(year.amount), 'num', 'Projected total'),
-      cell(formatUsd(year.averageMonthlyTotal), 'num', 'Average monthly'),
-      cell(formatUsd(year.commitmentSavings), 'num', 'Commitment saving'),
-      cell(budgetStatus, 'num', 'Budget status'),
-    );
-    forecastAnnualRows.append(tr);
   });
 }
 
@@ -811,18 +870,34 @@ function renderSavingsPlan(estimate, forecast) {
     });
 }
 
-function renderBreakdown(estimate) {
-  const hasData = estimate.total > 0 && estimate.lineItems.length > 0;
-  breakdownEmpty.hidden = hasData;
-  breakdownBody.hidden = !hasData;
-
-  breakdownChart.replaceChildren();
-  breakdownLegend.replaceChildren();
-  if (!hasData) {
-    return;
-  }
-  breakdownChart.append(createDonutSvg(estimate));
-  createLegendItems(estimate).forEach((item) => breakdownLegend.append(item));
+/** One band per service; bands persist so a change slides rather than redraws. */
+function renderStrata(estimate) {
+  const data = breakdownData(estimate);
+  strata.hidden = data.length === 0;
+  const live = new Set(data.map((slice) => slice.id));
+  strata.querySelectorAll('[data-band]').forEach((band) => {
+    if (!live.has(band.dataset.band)) {
+      band.remove();
+    }
+  });
+  data.forEach((slice, index) => {
+    let band = strata.querySelector(`[data-band="${slice.id}"]`);
+    if (!band) {
+      band = document.createElement('div');
+      band.className = 'band';
+      band.dataset.band = slice.id;
+      band.style.setProperty('--lamp', `var(--svc-${slice.id})`);
+      band.append(document.createElement('strong'), document.createElement('span'));
+      band.addEventListener('pointerenter', () => highlightService(slice.id));
+      band.addEventListener('pointerleave', () => highlightService(null));
+      strata.append(band);
+    }
+    band.style.order = index;
+    band.style.flexGrow = Math.max(0.012, slice.share);
+    band.title = `${slice.label}: ${formatUsd(slice.amount)} per month, ${formatPercent(slice.share * 100)}`;
+    band.children[0].textContent = formatPercent(slice.share * 100);
+    band.children[1].textContent = slice.label;
+  });
 }
 
 function renderAllocation(estimate) {
@@ -841,49 +916,370 @@ function renderAllocation(estimate) {
 
   rows.forEach((row) => {
     const tr = document.createElement('tr');
+    tr.dataset.service = row.id;
+    tr.style.setProperty('--lamp', `var(--svc-${row.id})`);
     tr.append(
       cell(row.label, 'allocation-service'),
       cell(formatUsd(row.amount), 'num', 'Monthly'),
       cell(formatPercent(row.share * 100), 'num', 'Share'),
-      cell(formatPercent(row.cumulativeShare * 100), 'num', 'Cumulative'),
+      cell(formatPercent(row.cumulativeShare * 100), 'num', 'Running total'),
     );
     allocationRows.append(tr);
   });
 }
 
+/**
+ * A plain visit starts at the top, so what lies below can follow a moment
+ * later. A reload or a link into the page needs its full height at once.
+ */
+const opensAtTop = !window.location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+
+/**
+ * Everything below the first glance: tables, advice, the chart. Each part is
+ * redrawn at once while its section is on screen. The rest waits until the
+ * controls have been still for a moment, so a drag only pays for what shows.
+ */
+const details = [
+  [lineItems, ({ estimate }) => renderLineItems(estimate)],
+  [strata, ({ estimate }) => renderStrata(estimate)],
+  [allocationRows, ({ estimate }) => renderAllocation(estimate)],
+  [commitmentImpact, ({ estimate }) => renderCommitmentImpact(estimate)],
+  [reportContext, ({ workload }) => renderReportContext(workload.metadata)],
+  [recommendationList, ({ estimate, forecast }) => renderRecommendations(estimate, forecast)],
+  [savingsTargets, ({ estimate, forecast }) => renderSavingsPlan(estimate, forecast)],
+  [forecastChart.container, ({ workload, forecast }) => {
+    forecastChart.update(forecast, workload.planning.rateVariancePercent);
+    reflectMonth();
+  }],
+  [forecastSummaryOutput, ({ forecast }) => renderForecast(forecast)],
+  [budgetMilestoneRows, ({ forecast }) => renderBudgetMilestones(forecast)],
+  [riskRows, ({ workload }) => renderRateSensitivity(buildRateSensitivity(workload), buildRateSensitivityForecast(workload))],
+  [rateAuditRows, ({ workload }) => renderRateAudit(workload)],
+  [readinessChecks, ({ workload }) => renderDecisionReadiness(workload)],
+  [compareSummary, () => renderComparison()],
+].map(([host, draw]) => ({ section: host.closest('[data-stage], section'), draw, stale: false, near: !opensAtTop }));
+
+let settling = null;
+
+function drawDetail(detail) {
+  detail.stale = false;
+  detail.draw(current);
+}
+
+/** Bring everything up to date now: before printing, saving, or leaving. */
+function flushDetails() {
+  clearTimeout(settling);
+  settling = null;
+  saveWorkload(current.workload);
+  details.filter((detail) => detail.stale).forEach(drawDetail);
+}
+
+/** Catch up a few milliseconds at a time, so resting never costs a frame. */
+function settleDetails() {
+  const next = details.find((detail) => detail.stale);
+  if (!next) {
+    settling = null;
+    saveWorkload(current.workload);
+    return;
+  }
+  drawDetail(next);
+  settling = setTimeout(settleDetails, 16);
+}
+
+const nearby = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    for (const detail of details) {
+      if (detail.section === target) {
+        detail.near = isIntersecting;
+        if (isIntersecting && detail.stale) {
+          drawDetail(detail);
+        }
+      }
+    }
+  }
+}, { rootMargin: '20% 0px' });
+
 function render() {
+  renderQueued = false;
   clearPresetSelection();
   const workload = readWorkload();
   const estimate = estimateWorkload(workload);
   const forecast = buildForecast(workload);
-  const sensitivity = buildRateSensitivity(workload);
-  const sensitivityForecast = buildRateSensitivityForecast(workload);
   const region = getRegion(estimate.region);
+  current = { workload, estimate, forecast };
 
-  renderLineItems(estimate);
-  totalOutput.textContent = formatUsd(estimate.total);
+  if (root.dataset.weather !== estimate.budgetStatus) {
+    root.dataset.weather = estimate.budgetStatus;
+    resultCard.dataset.status = estimate.budgetStatus;
+  }
   contingencySummary.hidden = estimate.contingencyAmount <= 0;
-  contingencySummary.textContent = estimate.contingencyAmount > 0
+  setText(contingencySummary, estimate.contingencyAmount > 0
     ? `Includes a ${formatPercent(estimate.contingencyPercent)} contingency reserve (${formatUsd(estimate.contingencyAmount)}/mo) on top of ${formatUsd(estimate.baseTotal)} in modeled costs.`
-    : '';
-  renderReportContext(workload.metadata);
-  resultCard.dataset.status = estimate.budgetStatus;
-  renderCommitmentImpact(estimate);
-  renderBreakdown(estimate);
+    : '');
+  serviceCosts.forEach((element, id) => {
+    countTo(element, estimate.services.find((service) => service.id === id)?.amount ?? 0, formatUsd);
+  });
   renderBudgetHealth(estimate);
-  renderRecommendations(estimate, forecast);
-  renderSavingsPlan(estimate, forecast);
-  renderAllocation(estimate);
-  renderForecast(forecast);
-  renderBudgetMilestones(forecast);
-  renderRateSensitivity(sensitivity, sensitivityForecast);
-  renderRateAudit(workload);
-  renderDecisionReadiness(workload);
-  regionTag.textContent = region.id;
-  noteOutput.textContent = `${region.label} · ${PRICING_NOTES.operatingSystem} · ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`;
+  renderHeroBudget(estimate);
+  setText(regionHint, `${region.location}. Sample rates run at ${region.factor.toFixed(2)}x the N. Virginia reference.`);
+  setText(noteOutput, `${region.label}, ${PRICING_NOTES.operatingSystem}, ${PRICING_NOTES.currency}. ${PRICING_NOTES.disclaimer}`);
 
-  saveWorkload(workload);
-  renderComparison();
+  monthScrub.max = String(forecast.horizonMonths);
+  previewMonth = Math.min(previewMonth, forecast.horizonMonths);
+  updateSky();
+  if (sky) {
+    labels.update(estimate, sky.lobes);
+  }
+
+  details.forEach((detail) => {
+    if (detail.near) {
+      drawDetail(detail);
+    } else {
+      detail.stale = true;
+    }
+  });
+  clearTimeout(settling);
+  settling = setTimeout(settleDetails, 160);
+}
+
+/** Coalesce bursts of slider input into one render per frame. */
+function queueRender() {
+  if (!renderQueued) {
+    renderQueued = true;
+    requestAnimationFrame(render);
+  }
+}
+
+/* --- Sky --- */
+
+/** The sky shows this month's bill, or the scrubbed month beside the forecast. */
+function updateSky() {
+  if (!current) {
+    return;
+  }
+  const previewing = root.dataset.activeStage === 'forecast';
+  const amount = previewing
+    ? current.forecast.months[previewMonth - 1].amount
+    : current.estimate.total;
+  if (sky) {
+    sky.setEstimate(current.estimate, amount);
+    sound?.setWeather(sky.storm.target, sky.rain.target);
+  } else {
+    document.querySelectorAll('[data-plain-price]').forEach((text) => { text.textContent = formatUsd(amount); });
+  }
+}
+
+function highlightService(id) {
+  if (highlighted === id) {
+    return;
+  }
+  highlighted = id;
+  sky?.setHighlight(id);
+  strata.querySelectorAll('[data-band]').forEach((band) => {
+    band.classList.toggle('is-dim', id !== null && band.dataset.band !== id);
+  });
+}
+
+/** Open one service at a time; the camera follows whichever is open. */
+function expandService(id) {
+  document.querySelectorAll('[data-service-section]').forEach((section) => {
+    const open = section.dataset.serviceSection === id && !section.classList.contains('is-disabled');
+    section.classList.toggle('is-open', open);
+    section.querySelector('.service-toggle').setAttribute('aria-expanded', String(open));
+  });
+  openedService = id;
+  sky?.setFocus(id);
+}
+
+/** Bring a service's controls into view and open them. */
+function openService(id) {
+  const section = document.querySelector(`[data-service-section="${id}"]`);
+  const behavior = reducedMotionQuery.matches ? 'auto' : 'smooth';
+  if (!section) {
+    document.querySelector('#contingency-percent').closest('.dial').scrollIntoView({ behavior, block: 'center' });
+    return;
+  }
+  expandService(id);
+  // Everything above collapses to its heading, so aim for where it will be.
+  const list = section.parentElement;
+  const above = [...list.children].slice(1, [...list.children].indexOf(section))
+    .reduce((sum, sibling) => sum + (sibling.querySelector('.service-head')?.offsetHeight ?? 0), 0);
+  const top = list.getBoundingClientRect().top + window.scrollY + list.firstElementChild.offsetHeight + above;
+  window.scrollTo({ top: top - window.innerHeight * 0.24, behavior });
+  if (document.querySelector(':focus-visible')) {
+    // Only a keyboard user needs focus moved along with the view.
+    section.querySelector('.service-toggle').focus({ preventScroll: true });
+  }
+}
+
+function heroBudgetScale(total) {
+  // Centre the interesting region: the slider spans a quarter to four times the bill.
+  const middle = Math.max(4, total);
+  return { min: Math.max(1, Math.floor(middle * 0.4)), max: Math.ceil(middle * 3) };
+}
+
+function renderHeroBudget(estimate) {
+  if (heroBudget.matches(':active')) {
+    paintSlider(heroBudget);
+    return;
+  }
+  const scale = heroBudgetScale(estimate.total);
+  heroBudget.min = String(scale.min);
+  heroBudget.max = String(Math.max(scale.max, Math.ceil(estimate.budget)));
+  heroBudget.step = estimate.total > 5000 ? '10' : '1';
+  heroBudget.value = String(estimate.budget);
+  paintSlider(heroBudget);
+}
+
+/** The surfaces the weather dyes; styles.css lists the same ones. */
+const TONED = '.bar, .lobe-layer, .hero-foot, .workload, .observatory, .forecast-stage, .mist, .finale';
+const toned = document.querySelectorAll(TONED);
+
+/**
+ * Browsers build their drawing routines the first time each kind of surface
+ * appears, which would make the first scroll stumble. This draws one of every
+ * kind, unseen, while the page is still waiting for the sky.
+ */
+function rehearse() {
+  const stage = document.createElement('div');
+  stage.className = 'rehearsal';
+  stage.inert = true;
+  stage.setAttribute('aria-hidden', 'true');
+  // Real size and real content: a scaled or empty copy is drawn differently.
+  const shades = ['workload on-scene', 'observatory', 'finale on-scene', 'mist'].map((className) => {
+    const shade = document.createElement('div');
+    shade.className = className;
+    return shade;
+  });
+  const parts = ['.controls', '.forecast-stage', '[data-barometer]', '[data-strata]']
+    .map((selector) => document.querySelector(selector).cloneNode(true));
+  parts.flatMap((part) => [part, ...part.querySelectorAll('[data-arrive]')])
+    .forEach((element) => element.classList.add('on-scene', 'has-arrived'));
+  stage.append(...shades, ...parts);
+  document.body.append(stage);
+  return stage;
+}
+
+async function startSky() {
+  const canvas = document.querySelector('[data-sky]');
+  try {
+    const scene = new SkyScene({
+      canvas,
+      daylight: root.dataset.theme === 'light',
+      reducedMotion: reducedMotionQuery.matches,
+    });
+    scene.listeners.frame = (frame) => labels.place(frame);
+    scene.listeners.stage = () => updateSky();
+    scene.listeners.strike = () => sound?.thunder();
+    let dyed = '';
+    scene.listeners.tones = ({ ink, paper }) => {
+      const tones = [linearToCss(ink), linearToCss(paper)];
+      if (tones.join() !== dyed) {
+        dyed = tones.join();
+        toned.forEach((surface) => {
+          surface.style.setProperty('--ink', tones[0]);
+          surface.style.setProperty('--paper', tones[1]);
+        });
+      }
+    };
+    scene.setFocus(openedService);
+    scene.setEstimate(current.estimate);
+    labels.update(current.estimate, scene.lobes);
+    const rehearsed = rehearse();
+    await scene.start();
+    rehearsed.remove();
+    sky = scene;
+    updateSky();
+    root.classList.add('has-sky');
+  } catch {
+    startFallbackSky();
+  }
+}
+
+function afterFirstPaint(callback) {
+  let done = false;
+  const run = () => {
+    if (!done) {
+      done = true;
+      callback();
+    }
+  };
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
+    new PerformanceObserver((_, observer) => {
+      observer.disconnect();
+      run();
+    }).observe({ type: 'paint', buffered: true });
+  }
+  setTimeout(run, 700);
+}
+
+/** Without WebGL2 the CSS sky stays and every stage shows its price as text. */
+function startFallbackSky() {
+  root.classList.add('no-sky');
+  document.querySelectorAll('[data-price-slot]').forEach((slot) => {
+    if (slot.querySelector('[data-plain-price]')) {
+      return;
+    }
+    const text = document.createElement('p');
+    text.className = 'plain-price';
+    text.dataset.plainPrice = '';
+    slot.append(text);
+  });
+  updateSky();
+}
+
+/* --- Forecast scrubbing --- */
+
+function reflectMonth() {
+  const { forecast } = current;
+  const month = forecast.months[previewMonth - 1];
+  monthScrub.value = String(previewMonth);
+  monthScrub.setAttribute('aria-valuetext', `Month ${previewMonth}, ${formatUsd(month.amount)}`);
+  paintSlider(monthScrub);
+  forecastChart.setMonth(previewMonth);
+  monthLabel.textContent = `Month ${previewMonth}`;
+  const status = monthStatus(month.amount, forecast.budget);
+  monthStatusOutput.textContent = forecast.budget > 0
+    ? `${WEATHER_WORDS[status]}. ${formatUsd(Math.abs(month.budgetDelta))} ${month.overBudget ? 'over budget' : 'under budget'}.`
+    : 'No budget set.';
+}
+
+function setPreviewMonth(month) {
+  if (settling) {
+    flushDetails();
+  }
+  previewMonth = Math.min(current.forecast.horizonMonths, Math.max(1, Math.round(month)));
+  reflectMonth();
+  updateSky();
+}
+
+function stopPlaying() {
+  clearInterval(playTimer);
+  playTimer = null;
+  playButton.setAttribute('aria-pressed', 'false');
+  playLabel.textContent = 'Play the months';
+  playButton.querySelector('use').setAttribute('href', '#i-play');
+}
+
+function togglePlaying() {
+  if (playTimer) {
+    stopPlaying();
+    return;
+  }
+  const { horizonMonths } = current.forecast;
+  if (previewMonth >= horizonMonths) {
+    setPreviewMonth(1);
+  }
+  playButton.setAttribute('aria-pressed', 'true');
+  playLabel.textContent = 'Pause';
+  playButton.querySelector('use').setAttribute('href', '#i-pause');
+  playTimer = setInterval(() => {
+    if (previewMonth >= current.forecast.horizonMonths) {
+      stopPlaying();
+      return;
+    }
+    setPreviewMonth(previewMonth + 1);
+  }, Math.max(110, Math.min(520, 7000 / horizonMonths)));
 }
 
 /** Sync an editable rate input to the sample rate for the current selection. */
@@ -896,11 +1292,10 @@ function syncRate(rateInput, serviceKey, optionId) {
 
 /* --- Scenario management --- */
 
-function scenarioMeta(scenario) {
-  const total = estimateWorkload(scenario.workload).total;
+function scenarioMeta(scenario, estimate) {
   const savedAt = new Date(scenario.savedAt);
-  const when = Number.isNaN(savedAt.getTime()) ? '' : ` · saved ${DATE_FORMATTER.format(savedAt)}`;
-  return `${formatUsd(total)}/mo${when}`;
+  const when = Number.isNaN(savedAt.getTime()) ? '' : `, saved ${DATE_FORMATTER.format(savedAt)}`;
+  return `${budgetStateLabel(estimate.budgetStatus)}${when}`;
 }
 
 function actionButton(label, dataAttr, className = '') {
@@ -1019,6 +1414,16 @@ function buildScenarioRow(scenario) {
     return li;
   }
 
+  const estimate = estimateWorkload(scenario.workload);
+  li.dataset.status = estimate.budgetStatus;
+  const card = document.createElement('div');
+  card.className = 'postcard-sky';
+  card.innerHTML = postcardSvg(estimate, root.dataset.theme === 'light', formatUsd(estimate.total));
+  const price = document.createElement('p');
+  price.className = 'sr-only';
+  price.textContent = formatUsd(estimate.total);
+  card.append(price);
+
   const main = document.createElement('div');
   main.className = 'scenario-main';
   const heading = document.createElement('div');
@@ -1039,7 +1444,7 @@ function buildScenarioRow(scenario) {
   }
   const meta = document.createElement('span');
   meta.className = 'scenario-meta';
-  meta.textContent = scenarioMeta(scenario);
+  meta.textContent = scenarioMeta(scenario, estimate);
   main.append(heading, meta);
   if (scenario.description) {
     const description = document.createElement('p');
@@ -1061,8 +1466,10 @@ function buildScenarioRow(scenario) {
   const remove = actionButton('Delete', 'data-delete', 'danger');
   load.addEventListener('click', () => {
     clearResetUndo();
+    sky?.blow(1);
     writeWorkload(scenario.workload);
     render();
+    setScenarioFeedback(`Loaded “${scenario.name}”.`);
   });
   duplicate.addEventListener('click', () => {
     duplicateScenario(scenarioStorage, scenario.id);
@@ -1092,7 +1499,7 @@ function buildScenarioRow(scenario) {
   });
   actions.append(load, duplicate, baseline, rename, remove);
 
-  li.append(main, actions);
+  li.append(card, main, actions);
   return li;
 }
 
@@ -1150,7 +1557,8 @@ function cell(text, className, label) {
   return td;
 }
 
-function diffCell(diff, percent, label = 'Difference') {
+function changeCell(now, saved, label = 'Difference') {
+  const { diff, percent } = changeSince(now, saved);
   const td = document.createElement('td');
   td.className = 'compare-diff';
   td.dataset.dir = diffDirection(diff);
@@ -1166,6 +1574,12 @@ function diffCell(diff, percent, label = 'Difference') {
   return td;
 }
 
+/** Change from the saved plan to the current one, relative to the saved plan. */
+function changeSince(now, saved) {
+  const diff = now - saved;
+  return { diff, percent: saved > 0 ? (diff / saved) * 100 : null };
+}
+
 function comparisonSummary(result, name) {
   const active = formatUsd(result.active.total);
   const other = formatUsd(result.other.total);
@@ -1175,7 +1589,8 @@ function comparisonSummary(result, name) {
   const magnitude = formatUsd(Math.abs(result.monthlyDiff));
   const annual = formatUsd(Math.abs(result.annualDiff));
   if (result.cheaper === 'active') {
-    const pct = result.monthlyPercent !== null ? ` (${formatPercent(Math.abs(result.monthlyPercent))} less)` : '';
+    const { percent } = changeSince(result.active.total, result.other.total);
+    const pct = percent !== null ? ` (${formatPercent(Math.abs(percent))} less)` : '';
     return `Current estimate is ${magnitude}/mo cheaper than “${name}”${pct}: ${active} vs ${other}, about ${annual}/yr saved.`;
   }
   return `Current estimate is ${magnitude}/mo more than “${name}”: ${active} vs ${other}, about ${annual}/yr extra.`;
@@ -1194,8 +1609,9 @@ function forecastComparisonSummary(result, name) {
 
   const magnitude = formatUsd(Math.abs(result.horizonDifference));
   const direction = result.horizonDifference > 0 ? 'lower' : 'higher';
-  const percent = result.horizonPercent !== null
-    ? ` (${formatPercent(Math.abs(result.horizonPercent))} ${direction})`
+  const change = changeSince(result.active.horizonTotal, result.other.horizonTotal);
+  const percent = change.percent !== null
+    ? ` (${formatPercent(Math.abs(change.percent))} ${direction})`
     : '';
   return `Across ${scope}, the current plan is ${magnitude} ${direction} than "${name}"${percent}. It finishes at ${currentFinal}/mo versus ${savedFinal}/mo.`;
 }
@@ -1223,6 +1639,8 @@ function planningPolicyComparisonSummary(policyResult, estimateResult, name) {
 
 function renderComparison() {
   const scenarios = loadScenarios(scenarioStorage);
+  comparePanel.classList.toggle('is-empty', scenarios.length === 0);
+  compareTarget.hidden = scenarios.length === 0;
   if (scenarios.length === 0) {
     compareEmpty.hidden = false;
     compareBody.hidden = true;
@@ -1235,8 +1653,7 @@ function renderComparison() {
   compareBody.hidden = false;
   compareOtherLabel.textContent = scenario.name;
 
-  const activeWorkload = readWorkload();
-  const active = estimateWorkload(activeWorkload);
+  const { workload: activeWorkload, estimate: active } = current;
   const other = estimateWorkload(scenario.workload);
   const result = compareEstimates(active, other);
   const forecastResult = compareForecasts(activeWorkload, scenario.workload);
@@ -1251,26 +1668,26 @@ function renderComparison() {
     const tr = document.createElement('tr');
     tr.append(
       cell(row.label, 'compare-service'),
-      cell(formatUsd(row.active), 'num', 'Current'),
+      cell(formatUsd(row.active), 'num', 'Now'),
       cell(formatUsd(row.other), 'num', 'Saved'),
-      diffCell(row.diff, row.percent),
+      changeCell(row.active, row.other),
     );
     compareRows.append(tr);
   });
 
   compareFoot.replaceChildren();
   compareFoot.append(
-    footRow('Monthly total', formatUsd(result.active.total), formatUsd(result.other.total), result.monthlyDiff, result.monthlyPercent),
-    footRow('Annual total', formatUsd(result.active.annual), formatUsd(result.other.annual), result.annualDiff, result.monthlyPercent),
+    footRow('Monthly total', formatUsd(result.active.total), formatUsd(result.other.total), result.active.total, result.other.total),
+    footRow('Annual total', formatUsd(result.active.annual), formatUsd(result.other.annual), result.active.annual, result.other.annual),
   );
 }
 
-function footRow(label, activeText, otherText, diff, percent) {
+function footRow(label, activeText, otherText, now, saved) {
   const tr = document.createElement('tr');
   const th = document.createElement('th');
   th.scope = 'row';
   th.textContent = label;
-  tr.append(th, cell(activeText, 'num', 'Current'), cell(otherText, 'num', 'Saved'), diffCell(diff, percent));
+  tr.append(th, cell(activeText, 'num', 'Now'), cell(otherText, 'num', 'Saved'), changeCell(now, saved));
   return tr;
 }
 
@@ -1355,6 +1772,13 @@ function printReport() {
   window.print();
 }
 
+// The print stylesheet shows the full ledger, so build it just in time.
+window.addEventListener('beforeprint', () => {
+  printing = true;
+  renderForecastLedger(current.forecast);
+});
+window.addEventListener('afterprint', () => { printing = false; });
+
 async function copyReviewBrief() {
   const brief = buildReviewBrief(readWorkload(), saveEstimateName(estimateNameInput.value));
   try {
@@ -1413,13 +1837,23 @@ function reflectThemeButtons(preference) {
 
 function setTheme(preference) {
   const stored = saveThemePreference(scenarioStorage, preference);
-  applyTheme(stored, darkModeQuery.matches, document.documentElement);
+  const resolved = applyTheme(stored, darkModeQuery.matches, root);
   reflectThemeButtons(stored);
+  followTheme(resolved);
+}
+
+/** Let the sky set or rise, and repaint anything drawn for one theme. */
+function followTheme(resolved) {
+  sky?.setDaylight(resolved === 'light');
+  document.querySelector('meta[name="theme-color"]').content = resolved === 'light' ? '#23447f' : '#03061a';
+  if (current) {
+    renderScenarios();
+  }
 }
 
 function initTheme() {
   const preference = loadThemePreference(scenarioStorage);
-  applyTheme(preference, darkModeQuery.matches, document.documentElement);
+  applyTheme(preference, darkModeQuery.matches, root);
   reflectThemeButtons(preference);
   themeButtons.forEach((button) => {
     button.addEventListener('click', () => setTheme(button.dataset.themeChoice));
@@ -1427,7 +1861,7 @@ function initTheme() {
   // Re-resolve when the OS theme changes while following the system preference.
   darkModeQuery.addEventListener('change', () => {
     if (loadThemePreference(scenarioStorage) === 'system') {
-      applyTheme('system', darkModeQuery.matches, document.documentElement);
+      followTheme(applyTheme('system', darkModeQuery.matches, root));
     }
   });
 }
@@ -1441,11 +1875,20 @@ populatePresets();
 populateScenarioTags();
 estimateNameInput.value = loadEstimateName();
 nativeShareButton.hidden = !canUseWebShare(navigator);
+followTheme(root.dataset.theme);
 
 const sharedWorkload = parseShareParam(window.location.search);
 writeWorkload(sharedWorkload ?? loadWorkload());
 render();
+new Set(details.map((detail) => detail.section)).forEach((section) => nearby.observe(section));
+window.addEventListener('pagehide', flushDetails);
+window.addEventListener('beforeprint', flushDetails);
 renderScenarios();
+// Paint the page first; compiling shaders competes with it for the GPU.
+requestAnimationFrame(() => {
+  root.classList.remove('is-arriving');
+});
+afterFirstPaint(startSky);
 
 if (sharedWorkload) {
   setShareFeedback('Loaded a shared estimate from the link.', 'success');
@@ -1489,7 +1932,7 @@ scenarioForm.addEventListener('submit', (event) => {
   scenarioNameInput.value = '';
   scenarioTagInput.value = 'untagged';
   scenarioDescriptionInput.value = '';
-  setScenarioFeedback(`Saved â€œ${name}â€.`);
+  setScenarioFeedback(`Saved “${name}”.`);
   renderScenarios();
 });
 
@@ -1500,36 +1943,186 @@ scenarioFilterInput.addEventListener('change', renderScenarios);
 
 compareTarget.addEventListener('change', renderComparison);
 
-form.addEventListener('change', (event) => {
-  if (event.target !== estimateNameInput) {
+// Planning and review fields live beside the content they affect, outside the
+// workload form, so changes are delegated by control rather than by form.
+const WORKLOAD_FIELDS = new Set([
+  ...form.elements,
+  planningHorizonInput,
+  monthlyGrowthInput,
+  contingencyInput,
+  rateVarianceInput,
+  ec2CoverageInput,
+  ec2DiscountInput,
+  rdsCoverageInput,
+  rdsDiscountInput,
+  ownerInput,
+  costCenterInput,
+  notesInput,
+]);
+
+form.addEventListener('submit', (event) => event.preventDefault());
+
+document.addEventListener('change', (event) => {
+  if (WORKLOAD_FIELDS.has(event.target)) {
     announceEstimateUpdate();
   }
 });
 
-form.addEventListener('input', (event) => {
-  if (event.target === estimateNameInput) {
-    saveEstimateName(estimateNameInput.value);
+estimateNameInput.addEventListener('input', () => saveEstimateName(estimateNameInput.value));
+
+document.addEventListener('input', (event) => {
+  const { target } = event;
+  if (!WORKLOAD_FIELDS.has(target) || target.type === 'range') {
     return;
   }
   clearResetUndo();
-  render();
 
   if (
-    event.target instanceof HTMLInputElement &&
-    event.target.type === 'number' &&
-    Number.isFinite(event.target.valueAsNumber) &&
-    (event.target.valueAsNumber < Number(event.target.min) ||
-      event.target.valueAsNumber > Number(event.target.max))
+    target.type === 'number' &&
+    Number.isFinite(target.valueAsNumber) &&
+    (target.valueAsNumber < Number(target.min) || target.valueAsNumber > Number(target.max))
   ) {
     // Correct a pasted/out-of-range value immediately so the visible form,
     // persisted state, and estimate always agree without disrupting partial
     // decimal entry such as "0.".
     writeWorkload(readWorkload());
   }
+  queueRender();
 });
+
+heroBudget.addEventListener('input', () => {
+  budgetInput.value = heroBudget.value;
+  budgetInput.dispatchEvent(new Event('input', { bubbles: true }));
+});
+heroBudget.addEventListener('change', () => {
+  render();
+  announceEstimateUpdate();
+});
+
+monthScrub.addEventListener('input', () => {
+  stopPlaying();
+  setPreviewMonth(Number(monthScrub.value));
+});
+playButton.addEventListener('click', togglePlaying);
+forecastLedger.addEventListener('toggle', () => renderForecastLedger(current.forecast));
+
+soundButton.addEventListener('click', async () => {
+  const playing = soundButton.getAttribute('aria-pressed') !== 'true';
+  soundButton.setAttribute('aria-pressed', String(playing));
+  if (!sound && playing) {
+    const { createWeatherSound } = await import('./scene/sound.js');
+    sound = createWeatherSound();
+    updateSky();
+  }
+  sound?.setPlaying(soundButton.getAttribute('aria-pressed') === 'true');
+});
+
+// Lighting a lobe works from both ends: the cloud, and the service's controls.
+document.querySelectorAll('[data-service-section]').forEach((section) => {
+  const id = section.dataset.serviceSection;
+  section.addEventListener('pointerenter', () => highlightService(id));
+  section.addEventListener('pointerleave', () => highlightService(null));
+  section.addEventListener('focusin', () => highlightService(id));
+  section.addEventListener('focusout', () => highlightService(null));
+});
+document.querySelectorAll('[data-orbit]').forEach((stage) => {
+  stage.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    if (event.target.closest('[data-desk]')) {
+      highlightService(event.target.closest('[data-service-section]')?.dataset.serviceSection ?? null);
+    } else if (!event.target.closest('a, button')) {
+      highlightService(sky?.pick(event.clientX, event.clientY) ?? null);
+    }
+  });
+  stage.addEventListener('pointerleave', () => highlightService(null));
+  stage.addEventListener('click', (event) => {
+    if (sky && !sky.dragged && !event.target.closest('[data-desk], a, button')) {
+      const id = sky.pick(event.clientX, event.clientY);
+      if (id) {
+        openService(id);
+      }
+      sky.spark(event.clientX, event.clientY);
+    }
+    if (sky) {
+      sky.dragged = false;
+    }
+  });
+});
+
+document.querySelectorAll('.service-toggle').forEach((button) => {
+  button.addEventListener('click', () => {
+    const { serviceSection: id } = button.closest('[data-service-section]').dataset;
+    const section = button.closest('[data-service-section]');
+    if (section.classList.contains('is-disabled')) {
+      // Opening a service that is off is a request to switch it on.
+      section.querySelector('.switch input').click();
+      return;
+    }
+    expandService(section.classList.contains('is-open') ? null : id);
+  });
+});
+expandService('ec2');
+
+addFeel(reducedMotionQuery);
+const moveNavMarker = slidingMarker(document.querySelector('.bar-nav'), (link) => link.hasAttribute('aria-current'));
+
+const sections = [...document.querySelectorAll('main > section')];
+const navLinks = new Map([...document.querySelectorAll('.bar-nav a')].map((link) => [link.hash.slice(1), link]));
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      navLinks.forEach((link, id) => {
+        if (id === entry.target.id) {
+          link.setAttribute('aria-current', 'true');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+      moveNavMarker();
+    }
+  });
+}, { rootMargin: '-45% 0px -50% 0px' });
+sections.forEach((section) => sectionObserver.observe(section));
+
+const arrivals = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('has-arrived');
+      arrivals.unobserve(entry.target);
+      if (entry.target.contains(forecastChart.container)) {
+        forecastChart.reveal();
+      }
+    }
+  });
+}, { rootMargin: '0px 0px -12% 0px' });
+document.querySelectorAll('[data-arrive]').forEach((element) => arrivals.observe(element));
+
+/** The bar takes its colours from whatever is passing beneath it. */
+const mists = [...document.querySelectorAll('.mist')].map((element) => ({
+  place: track(element),
+  // Where a run of mist starts or ends, its edge is still shade or open sky.
+  lead: element.parentElement.id === 'forecast' ? 0.3 : 0,
+  tail: element.parentElement.id === 'export' ? 0.4 : 0,
+}));
+const footPlace = track(document.querySelector('.hero-foot'));
+const controlsPlace = track(document.querySelector('.controls'));
+onPageMove(() => {
+  const { scroll, height } = page;
+  root.classList.toggle('is-over-controls', footPlace.top <= scroll + 60 && controlsPlace.bottom > scroll);
+  root.classList.toggle('is-over-foot', footPlace.top <= scroll + 60 && footPlace.bottom > scroll);
+  root.classList.toggle('is-in-mist', mists.some(({ place, lead, tail }) => (
+    place.top + lead * height <= scroll + 40 && place.bottom - tail * height > scroll + 40
+  )));
+});
+
+const heroObserver = new IntersectionObserver(([entry]) => {
+  root.classList.toggle('is-past-hero', !entry.isIntersecting);
+}, { rootMargin: '-30% 0px 0px 0px' });
+heroObserver.observe(document.querySelector('.hero'));
 
 regionSelect.addEventListener('change', () => {
   clearResetUndo();
+  sky?.blow(1.6);
   const region = currentRegion();
   populateServiceOptions(instanceSelect, getServiceOptions(region, 'ec2'));
   populateServiceOptions(storageSelect, getServiceOptions(region, 'ebs'));
@@ -1574,6 +2167,8 @@ OPTIONAL_SERVICES.forEach((serviceId) => {
   toggle?.addEventListener('change', () => {
     clearResetUndo();
     reflectServiceEnabled(serviceId, toggle.checked);
+    expandService(toggle.checked ? serviceId : openedService === serviceId ? null : openedService);
+    syncDials();
     render();
   });
 });
@@ -1582,6 +2177,7 @@ presetButtons.forEach((button) => {
   button.addEventListener('click', () => {
     clearResetUndo();
     ec2HoursInput.value = button.dataset.hoursPreset;
+    syncDials();
     render();
   });
 });
@@ -1601,3 +2197,6 @@ undoResetButton.addEventListener('click', () => {
   clearResetUndo();
   render();
 });
+
+/** Live binding to the running scene, for debugging and performance checks. */
+export { sky };

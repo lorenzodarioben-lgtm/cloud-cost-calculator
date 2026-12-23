@@ -16,22 +16,27 @@ implemented and how to re-check it.
 - **Status not by colour alone:** budget state shows a text badge (Healthy /
   Watch / At risk / Over budget) in addition to colour, and the comparison deltas
   carry a `+`/`-` sign as well as colour.
-- **Progress semantics:** the budget bar is a `role="progressbar"` with
-  `aria-valuemin`/`max`/`now` and a human-readable `aria-valuetext`.
+- **Sliders:** each slider is a pointer-friendly twin of a labelled native number
+  input, which stays the keyboard and screen-reader control.
+- **The sky is decorative to assistive technology:** the canvas is hidden, and
+  every figure it shows is also in text or a table. The labels at the feet of the
+  towers are ordinary buttons.
+- **Type over the scene** always sits on shade of a fixed darkness, whatever the
+  weather; a unit test checks the contrast of both surfaces in every state.
+- **Services** expand from real buttons with `aria-expanded`.
 - **Live regions:** the budget message, savings target, allocation summary, and
   comparison summary use `aria-live="polite"`; the share feedback uses
   `role="status"`.
-- **Chart equivalent:** the SVG donut is `role="img"` with a summarizing label
-  and `<title>`, and is paired with a text legend that lists each service, its
-  amount, and its share.
+- **Chart equivalents:** the breakdown band is paired with a table of amounts and
+  shares, and the forecast chart with month-by-month cash-flow tables.
 - **Keyboard:** all controls are native buttons, inputs, and selects; the theme
   toggle uses `aria-pressed`; inline scenario rename commits on Enter and cancels
   on Escape; reset exposes an ordinary Undo button rather than a timing-only
   toast.
 - **Focus:** a visible focus ring (via `:focus-visible`) on all interactive
   elements.
-- **Reduced motion:** `prefers-reduced-motion: reduce` collapses transitions and
-  smooth scrolling.
+- **Reduced motion:** `prefers-reduced-motion: reduce` collapses transitions,
+  smooth scrolling, the opening, and lightning; the sky redraws only on change.
 - **Colour scheme:** `color-scheme` and a `data-theme` attribute drive light,
   dark, and system themes, applied before first paint to avoid a flash.
 
@@ -41,8 +46,8 @@ implemented and how to re-check it.
   first, focus is always visible, and every control is reachable and operable.
 - **Zoom / reflow:** at 320px width and 200% zoom there is no horizontal
   scrolling and no clipped content.
-- **Screen reader:** verify the budget progress bar announces its value text and
-  the chart announces its summary.
+- **Screen reader:** verify budget status and forecast summaries are announced when
+  values change.
 - **Contrast:** check text and status colours against their backgrounds in both
   themes (AA: 4.5:1 body, 3:1 large text and UI components).
 

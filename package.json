@@ -1,10 +1,12 @@
 {
   "name": "cloud-cost-calculator",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "A dependency-free AWS FinOps planning workbench: multi-service estimates, decision readiness, scenario comparison, and simplified sample pricing.",
   "type": "module",
   "private": true,
   "scripts": {
+    "start": "node scripts/serve.mjs",
+    "stamp": "node scripts/stamp-worker.mjs",
     "check": "node scripts/check-syntax.mjs",
     "quality": "node scripts/check-quality.mjs",
     "test": "node --test",

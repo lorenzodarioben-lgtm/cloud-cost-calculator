@@ -6,6 +6,11 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 
 - [ ] The page loads with no console errors and no failed local assets.
 - [ ] The default estimate shows `$9.99/month` and a "Healthy" budget status.
+- [ ] The towers, price, and service labels appear, and match the total.
+- [ ] Towers light up on hover; a click flies to the service and opens it; a drag
+      looks around without opening anything.
+- [ ] Text stays readable while scrolling from the sky into the cloud and back.
+- [ ] With WebGL2 disabled the price still shows as text over a plain sky.
 - [ ] Region, instance, volume, and S3/RDS class selects are populated.
 - [ ] Estimate name persists locally, creates readable export names, and does
   not appear in the copied share URL.
@@ -32,7 +37,7 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 
 ## Budget health
 
-- [ ] A budget above the estimate shows healthy/watch and the progress bar fills.
+- [ ] A budget above the estimate shows healthy/watch and the barometer follows.
 - [ ] A budget below the estimate shows "Over budget" and an overage amount.
 - [ ] A zero budget shows "No budget set" and `n/a` for percent/remaining.
 - [ ] Recommendations name the largest cost driver and read sensibly.
@@ -65,7 +70,7 @@ Run through this before publishing changes. Pair it with `npm run validate`.
 
 ## Cost breakdown
 
-- [ ] The donut and legend show each enabled service's share and amount.
+- [ ] The breakdown band and table show each enabled service's share and amount.
 - [ ] Zeroing all services shows the breakdown empty state.
 - [ ] The allocation report ranks active services, calculates shares correctly,
   and stacks into readable rows on a narrow screen.

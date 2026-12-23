@@ -41,7 +41,10 @@ http://localhost:8000
 Run:
 
 ```bash
+npm run stamp      # after any change to the site's files
 npm run validate
 ```
 
-This checks JavaScript syntax and runs the Node test suite.
+Stamping marks a new release, so returning visitors get it instead of the copy
+their browser keeps for offline use. Validation checks JavaScript syntax, runs
+the Node test suite, and fails if the stamp is out of date.

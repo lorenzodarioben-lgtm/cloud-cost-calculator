@@ -1,440 +1,307 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="A dependency-free AWS FinOps planning workbench for modelling multi-service sample cloud costs, budget health, scenarios, and exports."
-    />
+    <title>Cloud Cost Calculator</title>
+    <meta name="description" content="See your AWS bill as weather. Model EC2, EBS, S3, RDS, and data transfer with sample pricing, then watch the forecast before the bill lands." />
     <meta name="robots" content="index,follow" />
-    <meta name="theme-color" content="#0b1119" />
+    <meta name="theme-color" content="#23447f" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="icon" href="icons/cloud-cost-calculator.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://lorenzodarioben-lgtm.github.io/cloud-cost-calculator/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Cloud Cost Calculator" />
-    <meta
-      property="og:description"
-      content="Plan sample AWS spend, inspect budget health, compare scenarios, and export estimates."
-    />
+    <meta property="og:description" content="See your AWS bill as weather, and read the forecast before the bill lands." />
     <meta property="og:url" content="https://lorenzodarioben-lgtm.github.io/cloud-cost-calculator/" />
-    <title>Cloud Cost Calculator</title>
     <script>
-      // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+      // Resolve the theme before first paint so day never flashes into night.
       (function () {
+        var root = document.documentElement;
+        root.classList.add('js', 'is-arriving');
         try {
           var saved = localStorage.getItem('cloud-cost-calculator-theme');
-          var pref = saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
-          var prefersDark =
-            pref === 'dark' ||
-            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          var theme = prefersDark ? 'dark' : 'light';
-          var root = document.documentElement;
-          root.setAttribute('data-theme', theme);
+          var pref = saved === 'light' || saved === 'dark' ? saved : 'system';
+          var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          root.setAttribute('data-theme', dark ? 'dark' : 'light');
           root.setAttribute('data-theme-pref', pref);
-          root.style.colorScheme = theme;
+          root.style.colorScheme = dark ? 'dark' : 'light';
         } catch (e) {
-          /* default styling applies */
+          root.setAttribute('data-theme', 'dark');
         }
       })();
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Loaded without blocking the first paint; text swaps in when it arrives. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..800&display=swap" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="src/styles.css" />
+    <link rel="modulepreload" href="src/calculator.js" />
+    <link rel="modulepreload" href="src/state.js" />
+    <link rel="modulepreload" href="src/pricing.js" />
+    <link rel="modulepreload" href="src/validation.js" />
+    <link rel="modulepreload" href="src/commitments.js" />
+    <link rel="modulepreload" href="src/charts.js" />
+    <link rel="modulepreload" href="src/recommendations.js" />
+    <link rel="modulepreload" href="src/forecast.js" />
+    <link rel="modulepreload" href="src/scenarios.js" />
+    <link rel="modulepreload" href="src/compare.js" />
+    <link rel="modulepreload" href="src/export.js" />
+    <link rel="modulepreload" href="src/share.js" />
+    <link rel="modulepreload" href="src/theme.js" />
+    <link rel="modulepreload" href="src/estimate-name.js" />
+    <link rel="modulepreload" href="src/savings.js" />
+    <link rel="modulepreload" href="src/allocation.js" />
+    <link rel="modulepreload" href="src/risk.js" />
+    <link rel="modulepreload" href="src/readiness.js" />
+    <link rel="modulepreload" href="src/undo.js" />
+    <link rel="modulepreload" href="src/review-brief.js" />
+    <link rel="modulepreload" href="src/rate-audit.js" />
+    <link rel="modulepreload" href="src/budget-milestones.js" />
+    <link rel="modulepreload" href="src/ui/controls.js" />
+    <link rel="modulepreload" href="src/ui/barometer.js" />
+    <link rel="modulepreload" href="src/ui/forecast-chart.js" />
+    <link rel="modulepreload" href="src/ui/lobe-labels.js" />
+    <link rel="modulepreload" href="src/ui/postcard.js" />
+    <link rel="modulepreload" href="src/ui/tween.js" />
+    <link rel="modulepreload" href="src/ui/feel.js" />
+    <link rel="modulepreload" href="src/scene/scene.js" />
+    <link rel="modulepreload" href="src/scene/quality.js" />
+    <link rel="modulepreload" href="src/scene/renderer.js" />
+    <link rel="modulepreload" href="src/scene/shaders.js" />
+    <link rel="modulepreload" href="src/scene/sky.js" />
+    <link rel="modulepreload" href="src/scene/cloud-model.js" />
+    <link rel="modulepreload" href="src/scene/numerals.js" />
+    <link rel="modulepreload" href="src/scene/distance.js" />
+    <link rel="modulepreload" href="src/scene/page.js" />
+    <link rel="modulepreload" href="src/scene/lightning.js" />
     <script type="module" src="src/app.js"></script>
   </head>
   <body>
+    <canvas class="sky" data-sky aria-hidden="true"></canvas>
     <a class="skip-link" href="#calculator">Skip to calculator</a>
 
-    <header class="app-bar" aria-label="Site header">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">AWS</span>
-        <span class="brand-name">Cloud Cost Calculator</span>
-      </a>
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2Z" /></symbol>
+      <symbol id="i-auto" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M8.5 20h7M12 16.5V20" /></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" /><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" /></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.2 4.2 0 0 1-.5-8.4 5.6 5.6 0 0 1 10.8 1.2 3.7 3.7 0 0 1-.6 7.2H7Z" /></symbol>
+      <symbol id="i-suncloud" viewBox="0 0 24 24"><path d="M9 4.2V2.8M4.6 6l-1-1M13.4 6l1-1M3.4 10.2H2M6.2 11.4A3.4 3.4 0 1 1 12 8.2" /><path d="M9.2 20a3.5 3.5 0 0 1-.3-7 4.7 4.7 0 0 1 9 1 3.1 3.1 0 0 1-.4 6H9.2Z" /></symbol>
+      <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.3 1.1 3.5 3.5 0 0 1-.5 6.9H7Z" /><path d="m9 17.5-1 2.5M13 17.5l-1 2.5M17 17.5 16 20" /></symbol>
+      <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 13.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.3 1.1 3.5 3.5 0 0 1-.5 6.9" /><path d="M12.8 11 9.8 16h4l-2.4 5" /></symbol>
+    </svg>
 
-      <nav class="app-nav" aria-label="Page navigation">
-        <a href="#calculator">Calculator</a>
-        <a href="#scenarios-title">Scenarios</a>
-        <a href="docs/pricing-assumptions.md">Assumptions</a>
+    <header class="bar" data-bar>
+      <a class="brand" href="#top"><svg class="icon" aria-hidden="true"><use href="#i-cloud" /></svg><span>Cloud Cost Calculator</span></a>
+      <nav class="bar-nav" aria-label="Page sections">
+        <a href="#calculator">Workload</a>
+        <a href="#forecast">Forecast</a>
+        <a href="#breakdown">Breakdown</a>
+        <a href="#scenarios">Scenarios</a>
+        <a href="#export">Export</a>
       </nav>
-
-      <div class="theme-toggle" role="group" aria-label="Colour theme" data-theme-toggle>
-        <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
-        <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-        <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      <div class="bar-end">
+      <p class="bar-total" data-bar-total aria-hidden="true"><span data-bar-status></span><strong data-bar-amount>$0.00</strong></p>
+      <div class="bar-tools">
+        <button type="button" class="tool" data-sound aria-pressed="false" title="Weather sound"><svg class="icon" aria-hidden="true"><use href="#i-sound" /></svg><span class="sr-only">Weather sound</span></button>
+        <div class="theme-toggle" role="group" aria-label="Colour theme" data-theme-toggle>
+          <button type="button" data-theme-choice="light" aria-pressed="false" title="Day"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="sr-only">Light</span></button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false" title="Night"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="sr-only">Dark</span></button>
+          <button type="button" data-theme-choice="system" aria-pressed="true" title="Match my device"><svg class="icon" aria-hidden="true"><use href="#i-auto" /></svg><span class="sr-only">System</span></button>
+        </div>
+      </div>
       </div>
     </header>
 
-    <main class="page-shell" id="top">
-      <section class="page-header">
-        <p class="kicker">AWS FinOps planning workbench</p>
-        <h1 class="page-title">Plan cloud spend before the bill lands.</h1>
-        <p class="page-subtitle">
-          Model EC2, EBS, S3, RDS, and data transfer across regions, track budget health, compare
-          scenarios, and export the result.
-        </p>
-        <p class="disclaimer-chip">Sample pricing for learning. Not a live or official AWS quote.</p>
+    <!-- One label per service, planted at the foot of its tower. -->
+    <div class="lobe-layer on-scene" data-lobe-layer>
+      <div data-lobe-labels></div>
+    </div>
+
+    <main id="top">
+      <section class="hero on-scene" data-stage="hero" data-orbit aria-label="Your bill as weather">
+        <div class="hero-price" data-price-slot>
+          <!-- Readable at once; dissolves into the standing numerals when the scene is ready. -->
+          <p class="plain-price" data-plain-price aria-hidden="true"></p>
+        </div>
+        <div class="hero-foot">
+          <div class="hero-copy">
+            <h1>Plan cloud spend before the bill lands.</h1>
+            <p>Every tower in this sky is an AWS service, sized by what it costs you each month. Go over budget and it storms.</p>
+          </div>
+          <div class="desk" data-desk>
+            <div class="desk-row">
+              <p class="desk-label" id="preset-label">Try a workload</p>
+              <div class="preset-buttons" role="group" aria-labelledby="preset-label" data-preset-buttons></div>
+            </div>
+            <div class="desk-row">
+              <label class="desk-label" for="hero-budget">Drag the monthly budget</label>
+              <div class="desk-slider">
+                <input id="hero-budget" class="slide" type="range" min="0" max="1000" step="1" data-hero-budget />
+                <output for="hero-budget" data-hero-budget-value>$0</output>
+              </div>
+            </div>
+            <p class="desk-status"><strong data-weather-word>Fair</strong><span data-hero-status></span></p>
+          </div>
+        </div>
       </section>
 
-      <section class="calculator-section" id="calculator" aria-label="Cloud cost calculator">
-        <div class="section-intro">
-          <h2>Build a monthly estimate</h2>
-          <p>Pick a workload, tune the sample rates, and the forecast updates as you type.</p>
-        </div>
+      <section class="workload on-scene" id="calculator" data-stage="workload" data-orbit aria-labelledby="workload-title">
+        <form class="controls" data-calculator-form data-desk>
+          <div class="section-head" data-arrive>
+            <h2 id="workload-title">Shape the workload</h2>
+            <p>Open a service, or click its tower, and shape it. Sample pricing for learning, never a live or official AWS quote.</p>
+          </div>
 
-        <div class="calculator-grid">
-          <form class="card form-card" data-calculator-form>
-            <div class="card-heading">
-              <div>
-                <p class="section-kicker">Configuration</p>
-                <h3>Workload inputs</h3>
-              </div>
+          <div class="controls-list" data-arrive>
+            <div class="region-row">
+              <div class="field pick">
+                  <label for="region">Sample region</label>
+                  <select id="region" name="region"></select>
+                </div>
+              <p class="hint" data-region-hint></p>
             </div>
 
-            <div class="field field-full estimate-name-field">
-              <label for="estimate-name">Estimate name</label>
-              <input
-                id="estimate-name"
-                name="estimate-name"
-                type="text"
-                maxlength="60"
-                autocomplete="off"
-                placeholder="Estimate"
-                aria-describedby="estimate-name-hint"
-              />
-              <p id="estimate-name-hint" class="field-hint">
-                Used for local saves and download names. It is not included in share links.
-              </p>
-            </div>
-
-            <div class="preset-bar">
-              <span class="preset-bar-label" id="preset-bar-label">Start from a preset</span>
-              <div class="preset-buttons" role="group" aria-labelledby="preset-bar-label" data-preset-buttons></div>
-            </div>
-
-            <div class="field field-full region-field">
-              <label for="region">Sample region</label>
-              <select id="region" name="region" aria-describedby="region-hint"></select>
-              <p id="region-hint" class="field-hint">
-                Curated sample rates for this region, not a live AWS quote.
-              </p>
-            </div>
-
-            <div class="form-section planning-section">
-              <div class="section-heading">
-                <span class="section-number">07</span>
+            <section class="service" data-service-section="ec2" style="--lamp: var(--svc-ec2)" aria-labelledby="ec2-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>Planning profile</h4>
-                  <p>Make the assumptions and review context explicit.</p>
+                  <h3 id="ec2-title"><button type="button" class="service-toggle" aria-expanded="false" aria-controls="ec2-fields">EC2 compute</button></h3>
+                  <p>Instances and the hours they run</p>
                 </div>
-              </div>
-
-              <div class="field-grid">
-                <div class="field">
-                  <label for="planning-horizon">Planning horizon (months)</label>
-                  <input
-                    id="planning-horizon"
-                    name="planning-horizon"
-                    type="number"
-                    min="1"
-                    max="60"
-                    step="1"
-                    inputmode="numeric"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="monthly-growth">Monthly cost change (%)</label>
-                  <input
-                    id="monthly-growth"
-                    name="monthly-growth"
-                    type="number"
-                    min="-20"
-                    max="20"
-                    step="0.1"
-                    inputmode="decimal"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="contingency-percent">Contingency buffer (%)</label>
-                  <input
-                    id="contingency-percent"
-                    name="contingency-percent"
-                    type="number"
-                    min="0"
-                    max="50"
-                    step="0.5"
-                    inputmode="decimal"
-                    aria-describedby="contingency-hint"
-                  />
-                </div>
-
-                <div class="planning-subsection field-full">
-                  <h5>Commitment and rate sensitivity</h5>
-                  <p>Optional what-if assumptions for eligible EC2 and RDS usage. They do not fetch prices or recommend a purchase.</p>
-                </div>
-
-                <div class="field">
-                  <label for="rate-variance-percent">Rate sensitivity (+/- %)</label>
-                  <input
-                    id="rate-variance-percent"
-                    name="rate-variance-percent"
-                    type="number"
-                    min="0"
-                    max="50"
-                    step="0.5"
-                    inputmode="decimal"
-                    aria-describedby="commitment-risk-hint"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="ec2-coverage-percent">EC2 commitment coverage (%)</label>
-                  <input
-                    id="ec2-coverage-percent"
-                    name="ec2-coverage-percent"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    inputmode="decimal"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="ec2-discount-percent">EC2 discount on covered cost (%)</label>
-                  <input
-                    id="ec2-discount-percent"
-                    name="ec2-discount-percent"
-                    type="number"
-                    min="0"
-                    max="80"
-                    step="1"
-                    inputmode="decimal"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="rds-coverage-percent">RDS commitment coverage (%)</label>
-                  <input
-                    id="rds-coverage-percent"
-                    name="rds-coverage-percent"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    inputmode="decimal"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="rds-discount-percent">RDS discount on covered cost (%)</label>
-                  <input
-                    id="rds-discount-percent"
-                    name="rds-discount-percent"
-                    type="number"
-                    min="0"
-                    max="80"
-                    step="1"
-                    inputmode="decimal"
-                  />
-                </div>
-
-                <div class="field">
-                  <label for="estimate-owner">Estimate owner</label>
-                  <input id="estimate-owner" name="estimate-owner" type="text" maxlength="80" autocomplete="organization" />
-                </div>
-
-                <div class="field">
-                  <label for="cost-center">Cost centre</label>
-                  <input id="cost-center" name="cost-center" type="text" maxlength="60" autocomplete="off" />
-                </div>
-
-                <div class="field">
-                  <label for="estimate-notes">Review note</label>
-                  <textarea id="estimate-notes" name="estimate-notes" maxlength="1000" rows="3" autocomplete="off"></textarea>
-                </div>
-
-                <p id="contingency-hint" class="field-hint field-full">
-                  The buffer is a visible planning reserve, not an AWS service or a promise about future pricing.
-                  Use a negative monthly cost change to model a planned reduction.
-                  Owner, cost centre, and review note travel with JSON exports and share links; leave them blank if sensitive.
-                </p>
-                <p id="commitment-risk-hint" class="field-hint field-full">
-                  Coverage applies only to eligible modeled compute. Sensitivity varies the resulting monthly plan above and below the base case.
-                </p>
-              </div>
-            </div>
-
-            <div class="form-section">
-              <div class="section-heading">
-                <span class="section-number">01</span>
-                <div>
-                  <h4>EC2 compute</h4>
-                  <p>Estimate monthly instance runtime.</p>
-                </div>
-              </div>
-
-              <div class="field-grid">
-                <div class="field field-full">
+                <output class="service-cost" data-service-cost="ec2">$0.00</output>
+                <span class="always">Always on</span>
+              </header>
+              <div class="service-body" id="ec2-fields" data-service-fields="ec2"><div class="service-inner">
+                <div class="field pick">
                   <label for="ec2-instance">Instance type</label>
                   <select id="ec2-instance" name="ec2-instance"></select>
                 </div>
-
-                <div class="field">
+                <div class="dial">
                   <label for="ec2-quantity">Instances</label>
-                  <input
-                    id="ec2-quantity"
-                    name="ec2-quantity"
-                    type="number"
-                    min="1"
-                    max="1000"
-                    step="1"
-                    inputmode="numeric"
-                  />
+                  <span class="dial-value"><input id="ec2-quantity" name="ec2-quantity" type="number" min="1" max="1000" step="1" inputmode="numeric" data-slide="log" data-slide-max="100" /></span>
                 </div>
-
-                <div class="field">
-                  <label for="ec2-hours">Monthly runtime hours</label>
-                  <input
-                    id="ec2-hours"
-                    name="ec2-hours"
-                    type="number"
-                    min="0"
-                    max="744"
-                    step="1"
-                    inputmode="numeric"
-                  />
+                <div class="dial">
+                  <label for="ec2-hours">Hours per month</label>
+                  <span class="dial-value"><input id="ec2-hours" name="ec2-hours" type="number" min="0" max="744" step="1" inputmode="numeric" data-slide="lin" /><span class="unit">h</span></span>
                 </div>
-
-                <div class="field field-full">
-                  <label for="ec2-rate">EC2 rate / hour (USD)</label>
-                  <input id="ec2-rate" name="ec2-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                <div class="chips" role="group" aria-label="Runtime presets">
+                  <button type="button" data-hours-preset="40">Development, 40 h</button>
+                  <button type="button" data-hours-preset="160">Part-time, 160 h</button>
+                  <button type="button" data-hours-preset="260">Business hours, 260 h</button>
+                  <button type="button" data-hours-preset="730">Always on, 730 h</button>
                 </div>
-              </div>
-
-              <div class="preset-row" aria-label="Runtime presets">
-                <button type="button" data-hours-preset="40">Development · 40h</button>
-                <button type="button" data-hours-preset="160">Part-time · 160h</button>
-                <button type="button" data-hours-preset="260">Business hours · 260h</button>
-                <button type="button" data-hours-preset="730">Always-on · 730h</button>
-              </div>
-            </div>
-
-            <div class="form-section" data-service-section="ebs">
-              <div class="section-heading">
-                <span class="section-number">02</span>
+                <details class="rates">
+                <summary>Edit sample rates</summary>
+                <div class="rate-grid">
+                  <div class="field">
+                    <label for="ec2-rate">EC2 rate per hour (USD)</label>
+                    <input id="ec2-rate" name="ec2-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                  </div>
+                </div>
+              </details>
+              </div></div>
+            </section>
+            <section class="service" data-service-section="ebs" style="--lamp: var(--svc-ebs)" aria-labelledby="ebs-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>EBS storage</h4>
-                  <p>Estimate provisioned block storage for the month.</p>
+                  <h3 id="ebs-title"><button type="button" class="service-toggle" aria-expanded="false" aria-controls="ebs-fields">EBS storage</button></h3>
+                  <p>Provisioned block storage</p>
                 </div>
-                <label class="service-toggle">
-                  <input type="checkbox" id="ebs-enabled" name="ebs-enabled" checked />
-                  <span>Include</span>
+                <output class="service-cost" data-service-cost="ebs">$0.00</output>
+                <label class="switch">
+                  <input type="checkbox" id="ebs-enabled" name="ebs-enabled" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="sr-only">Include EBS storage</span>
                 </label>
-              </div>
-
-              <div class="field-grid" data-service-fields="ebs">
-                <div class="field field-full">
+              </header>
+              <div class="service-body" id="ebs-fields" data-service-fields="ebs"><div class="service-inner">
+                <div class="field pick">
                   <label for="storage-type">Volume type</label>
                   <select id="storage-type" name="storage-type"></select>
                 </div>
-
-                <div class="field">
+                <div class="dial">
                   <label for="ebs-volumes">Volumes</label>
-                  <input
-                    id="ebs-volumes"
-                    name="ebs-volumes"
-                    type="number"
-                    min="1"
-                    max="100"
-                    step="1"
-                    inputmode="numeric"
-                  />
+                  <span class="dial-value"><input id="ebs-volumes" name="ebs-volumes" type="number" min="1" max="100" step="1" inputmode="numeric" data-slide="log" /></span>
                 </div>
-
-                <div class="field">
-                  <label for="storage-gb">Storage per volume (GB)</label>
-                  <input id="storage-gb" name="storage-gb" type="number" min="0" max="16384" step="1" inputmode="numeric" />
+                <div class="dial">
+                  <label for="storage-gb">Size per volume</label>
+                  <span class="dial-value"><input id="storage-gb" name="storage-gb" type="number" min="0" max="16384" step="1" inputmode="numeric" data-slide="log" /><span class="unit">GB</span></span>
                 </div>
-
-                <div class="field field-full">
-                  <label for="storage-rate">EBS rate / GB-month (USD)</label>
-                  <input id="storage-rate" name="storage-rate" type="number" min="0" max="10" step="0.001" inputmode="decimal" />
+                <details class="rates">
+                <summary>Edit sample rates</summary>
+                <div class="rate-grid">
+                  <div class="field">
+                    <label for="storage-rate">EBS rate per GB-month (USD)</label>
+                    <input id="storage-rate" name="storage-rate" type="number" min="0" max="10" step="0.001" inputmode="decimal" />
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            <div class="form-section" data-service-section="s3">
-              <div class="section-heading">
-                <span class="section-number">03</span>
+              </details>
+              </div></div>
+            </section>
+            <section class="service" data-service-section="s3" style="--lamp: var(--svc-s3)" aria-labelledby="s3-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>S3 object storage</h4>
-                  <p>Optional. Simplified storage and request model.</p>
+                  <h3 id="s3-title"><button type="button" class="service-toggle" aria-expanded="false" aria-controls="s3-fields">S3 object storage</button></h3>
+                  <p>Stored objects and requests</p>
                 </div>
-                <label class="service-toggle">
+                <output class="service-cost" data-service-cost="s3">$0.00</output>
+                <label class="switch">
                   <input type="checkbox" id="s3-enabled" name="s3-enabled" />
-                  <span>Include</span>
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="sr-only">Include S3 object storage</span>
                 </label>
-              </div>
-
-              <div class="field-grid" data-service-fields="s3">
-                <div class="field field-full">
+              </header>
+              <div class="service-body" id="s3-fields" data-service-fields="s3"><div class="service-inner">
+                <div class="field pick">
                   <label for="s3-class">Storage class</label>
                   <select id="s3-class" name="s3-class"></select>
                 </div>
-
-                <div class="field">
-                  <label for="s3-storage">Storage (GB)</label>
-                  <input id="s3-storage" name="s3-storage" type="number" min="0" max="1000000" step="1" inputmode="numeric" />
+                <div class="dial">
+                  <label for="s3-storage">Stored</label>
+                  <span class="dial-value"><input id="s3-storage" name="s3-storage" type="number" min="0" max="1000000" step="1" inputmode="numeric" data-slide="log" data-slide-max="100000" /><span class="unit">GB</span></span>
                 </div>
-
-                <div class="field">
-                  <label for="s3-rate">S3 rate / GB-month (USD)</label>
-                  <input id="s3-rate" name="s3-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                <div class="dial">
+                  <label for="s3-requests">Requests per month</label>
+                  <span class="dial-value"><input id="s3-requests" name="s3-requests" type="number" min="0" max="10000000000" step="1000" inputmode="numeric" data-slide="log" data-slide-max="1000000000" aria-describedby="s3-requests-hint" /></span>
                 </div>
-
-                <div class="field">
-                  <label for="s3-requests">Monthly requests</label>
-                  <input
-                    id="s3-requests"
-                    name="s3-requests"
-                    type="number"
-                    min="0"
-                    max="10000000000"
-                    step="1000"
-                    inputmode="numeric"
-                    aria-describedby="s3-requests-hint"
-                  />
+                <p id="s3-requests-hint" class="hint">One blended GET/PUT sample rate per 1,000 requests. Real S3 prices each request type separately.</p>
+                <details class="rates">
+                <summary>Edit sample rates</summary>
+                <div class="rate-grid">
+                  <div class="field">
+                    <label for="s3-rate">S3 rate per GB-month (USD)</label>
+                    <input id="s3-rate" name="s3-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                  </div>
+                  <div class="field">
+                    <label for="s3-request-rate">Request rate per 1,000 (USD)</label>
+                    <input id="s3-request-rate" name="s3-request-rate" type="number" min="0" max="1" step="0.0001" inputmode="decimal" />
+                  </div>
                 </div>
-
-                <div class="field">
-                  <label for="s3-request-rate">Request rate / 1,000 (USD)</label>
-                  <input id="s3-request-rate" name="s3-request-rate" type="number" min="0" max="1" step="0.0001" inputmode="decimal" />
-                </div>
-
-                <p id="s3-requests-hint" class="field-hint field-full">
-                  Requests use one blended GET/PUT sample rate per 1,000 requests. Real S3 prices GET,
-                  PUT, and other request types separately.
-                </p>
-              </div>
-            </div>
-
-            <div class="form-section" data-service-section="rds">
-              <div class="section-heading">
-                <span class="section-number">04</span>
+              </details>
+              </div></div>
+            </section>
+            <section class="service" data-service-section="rds" style="--lamp: var(--svc-rds)" aria-labelledby="rds-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>RDS database</h4>
-                  <p>Optional. Instance runtime plus database storage.</p>
+                  <h3 id="rds-title"><button type="button" class="service-toggle" aria-expanded="false" aria-controls="rds-fields">RDS database</button></h3>
+                  <p>Managed instances and their storage</p>
                 </div>
-                <label class="service-toggle">
+                <output class="service-cost" data-service-cost="rds">$0.00</output>
+                <label class="switch">
                   <input type="checkbox" id="rds-enabled" name="rds-enabled" />
-                  <span>Include</span>
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="sr-only">Include RDS database</span>
                 </label>
-              </div>
-
-              <div class="field-grid" data-service-fields="rds">
-                <div class="field">
+              </header>
+              <div class="service-body" id="rds-fields" data-service-fields="rds"><div class="service-inner">
+                <div class="pair"><div class="field pick">
                   <label for="rds-engine">Engine</label>
                   <select id="rds-engine" name="rds-engine">
                     <option value="postgres">PostgreSQL</option>
@@ -444,548 +311,421 @@
                     <option value="oracle">Oracle</option>
                   </select>
                 </div>
-
-                <div class="field">
+                <div class="field pick">
                   <label for="rds-class">Instance class</label>
                   <select id="rds-class" name="rds-class"></select>
-                </div>
-
-                <div class="field">
+                </div></div>
+                <div class="dial">
                   <label for="rds-quantity">Instances</label>
-                  <input id="rds-quantity" name="rds-quantity" type="number" min="1" max="100" step="1" inputmode="numeric" />
+                  <span class="dial-value"><input id="rds-quantity" name="rds-quantity" type="number" min="1" max="100" step="1" inputmode="numeric" data-slide="log" /></span>
                 </div>
-
-                <div class="field">
-                  <label for="rds-hours">Monthly runtime hours</label>
-                  <input id="rds-hours" name="rds-hours" type="number" min="0" max="744" step="1" inputmode="numeric" />
+                <div class="dial">
+                  <label for="rds-hours">Hours per month</label>
+                  <span class="dial-value"><input id="rds-hours" name="rds-hours" type="number" min="0" max="744" step="1" inputmode="numeric" data-slide="lin" /><span class="unit">h</span></span>
                 </div>
-
-                <div class="field">
-                  <label for="rds-rate">Instance rate / hour (USD)</label>
-                  <input id="rds-rate" name="rds-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                <div class="dial">
+                  <label for="rds-storage">Database storage</label>
+                  <span class="dial-value"><input id="rds-storage" name="rds-storage" type="number" min="0" max="16384" step="1" inputmode="numeric" data-slide="log" /><span class="unit">GB</span></span>
                 </div>
-
-                <div class="field">
-                  <label for="rds-storage">Database storage (GB)</label>
-                  <input id="rds-storage" name="rds-storage" type="number" min="0" max="16384" step="1" inputmode="numeric" />
+                <p class="hint">Instance runtime and storage only. Backups, Multi-AZ, provisioned I/O, and commercial licences are excluded.</p>
+                <details class="rates">
+                <summary>Edit sample rates</summary>
+                <div class="rate-grid">
+                  <div class="field">
+                    <label for="rds-rate">Instance rate per hour (USD)</label>
+                    <input id="rds-rate" name="rds-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                  </div>
+                  <div class="field">
+                    <label for="rds-storage-rate">Storage rate per GB-month (USD)</label>
+                    <input id="rds-storage-rate" name="rds-storage-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                  </div>
                 </div>
-
-                <div class="field field-full">
-                  <label for="rds-storage-rate">Storage rate / GB-month (USD)</label>
-                  <input id="rds-storage-rate" name="rds-storage-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
-                </div>
-
-                <p class="field-hint field-full">
-                  Sample model prices instance runtime and storage only. It excludes backups,
-                  snapshots, Multi-AZ duplication, provisioned I/O, data transfer, and commercial
-                  engine licensing.
-                </p>
-              </div>
-            </div>
-
-            <div class="form-section" data-service-section="dataTransfer">
-              <div class="section-heading">
-                <span class="section-number">05</span>
+              </details>
+              </div></div>
+            </section>
+            <section class="service" data-service-section="dataTransfer" style="--lamp: var(--svc-dataTransfer)" aria-labelledby="dataTransfer-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>Data transfer</h4>
-                  <p>Optional. Simplified outbound (egress) estimate.</p>
+                  <h3 id="dataTransfer-title"><button type="button" class="service-toggle" aria-expanded="false" aria-controls="dataTransfer-fields">Data transfer</button></h3>
+                  <p>Traffic leaving AWS for the internet</p>
                 </div>
-                <label class="service-toggle">
+                <output class="service-cost" data-service-cost="dataTransfer">$0.00</output>
+                <label class="switch">
                   <input type="checkbox" id="dataTransfer-enabled" name="dataTransfer-enabled" />
-                  <span>Include</span>
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="sr-only">Include Data transfer</span>
                 </label>
-              </div>
-
-              <div class="field-grid" data-service-fields="dataTransfer">
-                <div class="field">
-                  <label for="dt-gb">Outbound (GB / month)</label>
-                  <input id="dt-gb" name="dt-gb" type="number" min="0" max="1000000" step="1" inputmode="numeric" />
+              </header>
+              <div class="service-body" id="dataTransfer-fields" data-service-fields="dataTransfer"><div class="service-inner">
+                <div class="dial">
+                  <label for="dt-gb">Outbound per month</label>
+                  <span class="dial-value"><input id="dt-gb" name="dt-gb" type="number" min="0" max="1000000" step="1" inputmode="numeric" data-slide="log" data-slide-max="100000" /><span class="unit">GB</span></span>
                 </div>
-
-                <div class="field">
-                  <label for="dt-rate">Rate / GB (USD)</label>
-                  <input id="dt-rate" name="dt-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                <p class="hint">A flat per-GB sample. Real transfer pricing is tiered; inbound and in-region traffic are excluded.</p>
+                <details class="rates">
+                <summary>Edit sample rates</summary>
+                <div class="rate-grid">
+                  <div class="field">
+                    <label for="dt-rate">Rate per GB (USD)</label>
+                    <input id="dt-rate" name="dt-rate" type="number" min="0" max="10" step="0.0001" inputmode="decimal" />
+                  </div>
                 </div>
-
-                <p class="field-hint field-full">
-                  Flat per-GB sample for internet egress. Real AWS transfer pricing is tiered and
-                  depends on destination and service; inbound and in-region transfer are excluded.
-                </p>
-              </div>
-            </div>
-
-            <div class="form-section" data-service-section="additional">
-              <div class="section-heading">
-                <span class="section-number">06</span>
+              </details>
+              </div></div>
+            </section>
+            <section class="service" data-service-section="additional" style="--lamp: var(--svc-additional)" aria-labelledby="additional-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>Other AWS services</h4>
-                  <p>Optional monthly allowance for services outside this sample model.</p>
+                  <h3 id="additional-title"><button type="button" class="service-toggle" aria-expanded="false" aria-controls="additional-fields">Other AWS services</button></h3>
+                  <p>An allowance for anything not modelled here</p>
                 </div>
-                <label class="service-toggle">
+                <output class="service-cost" data-service-cost="additional">$0.00</output>
+                <label class="switch">
                   <input type="checkbox" id="additional-enabled" name="additional-enabled" />
-                  <span>Include</span>
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="sr-only">Include Other AWS services</span>
                 </label>
-              </div>
-
-              <div class="field-grid" data-service-fields="additional">
+              </header>
+              <div class="service-body" id="additional-fields" data-service-fields="additional"><div class="service-inner">
                 <div class="field">
-                  <label for="additional-label">Allowance label</label>
-                  <input
-                    id="additional-label"
-                    name="additional-label"
-                    type="text"
-                    maxlength="60"
-                    autocomplete="off"
-                    placeholder="CloudWatch, support, backups"
-                  />
+                  <label for="additional-label">What it covers</label>
+                  <input id="additional-label" name="additional-label" type="text" maxlength="60" autocomplete="off" placeholder="CloudWatch, support, backups" />
                 </div>
-
-                <div class="field">
-                  <label for="additional-cost">Monthly allowance (USD)</label>
-                  <input
-                    id="additional-cost"
-                    name="additional-cost"
-                    type="number"
-                    min="0"
-                    max="1000000"
-                    step="0.01"
-                    inputmode="decimal"
-                  />
+                <div class="dial">
+                  <label for="additional-cost">Monthly allowance</label>
+                  <span class="dial-value"><input id="additional-cost" name="additional-cost" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" data-slide="log" data-slide-max="10000" /><span class="unit">USD</span></span>
                 </div>
+              </div></div>
+            </section>
 
-                <p class="field-hint field-full">
-                  Use this for services the workbench does not model. Add a transparent allowance
-                  rather than treating this simplified estimate as a complete bill.
-                </p>
-              </div>
-            </div>
-
-            <div class="form-section budget-section">
-              <div class="section-heading">
-                <span class="section-number section-number--budget">$</span>
+            <section class="service budget-service" aria-labelledby="budget-title">
+              <header class="service-head">
+                <span class="lamp" aria-hidden="true"></span>
                 <div>
-                  <h4>Budget guardrail</h4>
-                  <p>Set the maximum monthly spend you want to stay under.</p>
+                  <h3 id="budget-title">Budget guardrail</h3>
+                  <p>The most you want to spend each month</p>
                 </div>
-              </div>
-
-              <div class="field-grid">
-                <div class="field field-full">
-                  <label for="budget">Monthly budget (USD)</label>
-                  <input id="budget" name="budget" type="number" min="0" max="10000000" step="1" inputmode="decimal" />
+              </header>
+              <div class="service-body"><div class="service-inner">
+                <div class="dial">
+                  <label for="budget">Monthly budget</label>
+                  <span class="dial-value"><input id="budget" name="budget" type="number" min="0" max="10000000" step="1" inputmode="numeric" data-slide="log" data-slide-max="100000" /><span class="unit">USD</span></span>
                 </div>
-              </div>
-
-              <div class="actions">
-                <button class="reset-button" type="button" data-reset>Reset defaults</button>
-                <button class="reset-button" type="button" data-undo-reset hidden>Undo reset</button>
-              </div>
-            </div>
-          </form>
-
-          <aside class="card result-card" data-result-card data-status="healthy" aria-label="Estimate forecast">
-            <p class="sr-only" data-estimate-update role="status" aria-atomic="true"></p>
-            <div class="card-heading result-heading">
-              <div>
-                <p class="section-kicker">Forecast</p>
-                <h3>Monthly estimate</h3>
-              </div>
-              <span class="currency-tag">USD</span>
-            </div>
-
-            <div class="total-block">
-              <p class="total-label">Estimated monthly total</p>
-              <p class="total-value" data-total>$0.00</p>
-              <p class="total-annual"><span data-annual>$0.00</span> per year</p>
-              <p class="total-buffer" data-contingency-summary hidden></p>
-            </div>
-
-            <section class="commitment-impact" data-commitment-impact hidden aria-labelledby="commitment-impact-title">
-              <div>
-                <p class="section-kicker">Commitment impact</p>
-                <h3 id="commitment-impact-title">Net cost, with assumptions shown</h3>
-              </div>
-              <dl>
-                <div><dt>Gross modeled plan</dt><dd data-commitment-gross>$0.00</dd></div>
-                <div><dt>Modeled saving</dt><dd data-commitment-savings>$0.00</dd></div>
-                <div><dt>Commitment-adjusted plan</dt><dd data-commitment-net>$0.00</dd></div>
-              </dl>
-              <p data-commitment-summary></p>
+              </div></div>
             </section>
 
-            <dl class="report-context" data-report-context hidden></dl>
+            <div class="actions">
+              <button class="button quiet" type="button" data-reset>Reset to defaults</button>
+              <button class="button quiet" type="button" data-undo-reset hidden>Undo reset</button>
+            </div>
+          </div>
+        </form>
 
-            <ul class="line-items" data-line-items></ul>
-
-            <section class="breakdown" aria-labelledby="breakdown-title">
-              <h4 id="breakdown-title" class="breakdown-title">Cost breakdown</h4>
-              <p class="breakdown-empty" data-breakdown-empty hidden>
-                Enable a service with usage to see the cost breakdown.
-              </p>
-              <div class="breakdown-body" data-breakdown-body>
-                <div class="breakdown-chart" data-breakdown-chart></div>
-                <ul class="breakdown-legend" data-breakdown-legend></ul>
-              </div>
-            </section>
-
-            <div class="budget-health" aria-label="Budget health">
-              <div class="health-head">
-                <span class="status-badge" data-status-badge>Healthy</span>
-                <span class="health-percent" data-budget-percent>—</span>
-              </div>
-              <div
-                class="progress"
-                role="progressbar"
-                aria-label="Budget used"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-                aria-valuetext="No budget set"
-                data-progress
-              >
-                <span class="progress-fill" data-progress-fill></span>
-              </div>
+        <aside class="observatory" data-result-card data-status="healthy" aria-label="Estimate">
+          <p class="sr-only" data-estimate-update role="status" aria-atomic="true"></p>
+          <div class="instrument" data-desk>
+            <div class="barometer" data-barometer
+              role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No budget set" data-progress></div>
+            <div class="instrument-copy">
+              <p class="status-line"><strong data-status-badge>Healthy</strong></p>
               <p class="budget-message" data-budget-message aria-live="polite"></p>
-              <div class="health-grid">
-                <div>
-                  <span>Monthly budget</span>
-                  <strong data-budget-amount>$0.00</strong>
-                </div>
-                <div>
-                  <span data-remaining-label>Remaining</span>
-                  <strong data-remaining>$0.00</strong>
-                </div>
-              </div>
+              <dl class="facts">
+                <div class="is-lead"><dt>Per month</dt><dd data-total>$0.00</dd></div>
+                <div><dt>Per year</dt><dd data-annual>$0.00</dd></div>
+                <div><dt data-remaining-label>Remaining</dt><dd data-remaining>$0.00</dd></div>
+              </dl>
+              <p class="hint" data-contingency-summary hidden></p>
             </div>
+          </div>
+        </aside>
+      </section>
 
-            <section class="recommendations" aria-label="Cost recommendations">
-              <h4>Recommendations</h4>
-              <ul class="recommendation-list" data-recommendations></ul>
-            </section>
-
-            <section class="savings-plan" aria-labelledby="savings-plan-title">
-              <h4 id="savings-plan-title">Savings target</h4>
-              <p class="savings-summary" data-savings-summary aria-live="polite"></p>
-              <ul class="savings-targets" data-savings-targets></ul>
-            </section>
-
-            <div class="mini-dashboard" aria-label="Estimate summary labels">
-              <span data-region-tag>us-east-1</span>
-              <span>Linux/Unix</span>
-              <span>Sample pricing</span>
+      <section class="forecast" id="forecast" aria-labelledby="forecast-title">
+        <div class="forecast-stage on-scene" data-stage="forecast" data-orbit>
+          <div class="section-head" data-arrive>
+            <h2 id="forecast-title">See what is coming</h2>
+            <p data-forecast-summary aria-live="polite"></p>
+          </div>
+          <div class="forecast-price" data-price-slot></div>
+          <div class="forecast-desk" data-desk data-arrive>
+            <div class="scrub-row">
+              <p class="month-readout"><strong data-month-label>Month 1</strong><span data-month-status></span></p>
+              <button type="button" class="button primary play" data-play aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg><span data-play-label>Play the months</span></button>
             </div>
-
-            <p class="pricing-note" data-pricing-note></p>
-          </aside>
+            <div class="chart" data-forecast-chart></div>
+            <label class="sr-only" for="month-scrub">Month to preview</label>
+            <input id="month-scrub" class="slide" type="range" min="1" max="12" step="1" value="1" data-month-scrub />
+          <div class="forecast-controls" role="group" aria-label="Planning assumptions">
+            <div class="dial">
+                  <label for="planning-horizon">Months ahead</label>
+                  <span class="dial-value"><input id="planning-horizon" name="planning-horizon" type="number" min="1" max="60" step="1" inputmode="numeric" data-slide="lin" /></span>
+                </div>
+            <div class="dial">
+                  <label for="monthly-growth">Monthly change</label>
+                  <span class="dial-value"><input id="monthly-growth" name="monthly-growth" type="number" min="-20" max="20" step="0.1" inputmode="decimal" data-slide="lin" /><span class="unit">%</span></span>
+                </div>
+            <div class="dial">
+                  <label for="contingency-percent">Contingency buffer</label>
+                  <span class="dial-value"><input id="contingency-percent" name="contingency-percent" type="number" min="0" max="50" step="0.5" inputmode="decimal" data-slide="lin" aria-describedby="planning-hint" /><span class="unit">%</span></span>
+                </div>
+            <div class="dial">
+                  <label for="rate-variance-percent">Rate sensitivity (±)</label>
+                  <span class="dial-value"><input id="rate-variance-percent" name="rate-variance-percent" type="number" min="0" max="50" step="0.5" inputmode="decimal" data-slide="lin" aria-describedby="planning-hint" /><span class="unit">%</span></span>
+                </div>
+            <p id="planning-hint" class="hint">These are your assumptions, not AWS predictions. A negative change models a planned reduction.</p>
+          </div>
+          </div>
         </div>
 
-        <div class="workspace">
-          <section class="card panel scenarios-panel" aria-labelledby="scenarios-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Scenarios</p>
-                <h3 id="scenarios-title">Saved scenarios</h3>
-              </div>
-              <div class="field scenario-filter-field">
-                <label class="sr-only" for="scenario-filter">Filter saved scenarios by decision status</label>
-                <select id="scenario-filter" name="scenario-filter"></select>
-              </div>
-            </div>
+        <div class="mist" data-stage="rest">
+        <dl class="figures" data-arrive aria-label="Forecast summary">
+          <div><dt>Horizon</dt><dd data-forecast-horizon>12 months</dd></div>
+          <div><dt>Monthly change</dt><dd data-forecast-growth>0%</dd></div>
+          <div><dt>Average month</dt><dd data-forecast-average>$0.00</dd></div>
+          <div><dt>Final month</dt><dd data-forecast-final>$0.00</dd></div>
+          <div><dt>Horizon total</dt><dd data-forecast-total>$0.00</dd></div>
+          <div><dt>Months over budget</dt><dd data-forecast-budget-months>0</dd></div>
+          <div><dt>Commitment saving</dt><dd data-forecast-commitment-savings>$0.00</dd></div>
+        </dl>
 
-            <form class="scenario-save" data-scenario-form>
-              <div class="field field-full">
-                <label for="scenario-name">Scenario name</label>
-                <input
-                  id="scenario-name"
-                  name="scenario-name"
-                  type="text"
-                  maxlength="60"
-                  autocomplete="off"
-                  placeholder="Production baseline"
-                />
-              </div>
-              <div class="field">
-                <label for="scenario-tag">Decision status</label>
-                <select id="scenario-tag" name="scenario-tag"></select>
-              </div>
-              <div class="field">
-                <label for="scenario-description">Decision note</label>
-                <input
-                  id="scenario-description"
-                  name="scenario-description"
-                  type="text"
-                  maxlength="240"
-                  autocomplete="off"
-                  placeholder="Why this version matters"
-                />
-              </div>
-              <button type="submit" class="primary-link" data-scenario-save>Save estimate</button>
-            </form>
-
-            <div class="scenario-feedback-row">
-              <p class="scenario-feedback" data-scenario-feedback role="status"></p>
-              <button type="button" class="secondary-link" data-scenario-undo hidden>Undo delete</button>
-              <button type="button" class="secondary-link" data-scenarios-clear>Clear saved scenarios</button>
-            </div>
-
-            <p class="scenario-empty" data-scenario-empty>
-              No saved scenarios yet. Save the current estimate to revisit or compare it later.
-            </p>
-            <p class="scenario-empty" data-scenario-filter-empty hidden>
-              No saved scenarios match this decision status. Choose another status to see the rest.
-            </p>
-            <ul class="scenario-list" data-scenario-list></ul>
-          </section>
-
-          <section class="card panel compare-panel" aria-labelledby="compare-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Compare</p>
-                <h3 id="compare-title">Scenario comparison</h3>
-              </div>
-              <div class="field compare-target-field">
-                <label class="sr-only" for="compare-target">Compare current estimate against</label>
-                <select id="compare-target" data-compare-target></select>
-              </div>
-            </div>
-
-            <p class="compare-empty" data-compare-empty>
-              Save at least one scenario to compare it against the current estimate.
-            </p>
-
-            <div class="compare-body" data-compare-body hidden>
-              <p class="compare-summary" data-compare-summary aria-live="polite"></p>
-              <p class="forecast-compare-summary" data-forecast-compare-summary aria-live="polite"></p>
-              <p class="policy-compare-summary" data-policy-compare-summary aria-live="polite"></p>
-              <table class="compare-table">
-                <caption class="sr-only">Per-service cost comparison</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Service</th>
-                    <th scope="col">Current</th>
-                    <th scope="col" data-compare-other-label>Saved</th>
-                    <th scope="col">Difference</th>
-                  </tr>
-                </thead>
-                <tbody data-compare-rows></tbody>
-                <tfoot data-compare-foot></tfoot>
-              </table>
-            </div>
-          </section>
-
-          <section class="card panel allocation-panel" aria-labelledby="allocation-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Allocation</p>
-                <h3 id="allocation-title">Cost allocation report</h3>
-              </div>
-            </div>
-
-            <p class="allocation-summary" data-allocation-summary aria-live="polite"></p>
-            <p class="compare-empty" data-allocation-empty hidden>
-              Enable a service with usage to see its share of the monthly estimate.
-            </p>
-            <div data-allocation-body>
-              <table class="allocation-table">
-                <caption class="sr-only">Monthly cost allocation by service</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Service</th>
-                    <th scope="col">Monthly</th>
-                    <th scope="col">Share</th>
-                    <th scope="col">Cumulative</th>
-                  </tr>
-                </thead>
-                <tbody data-allocation-rows></tbody>
-              </table>
-            </div>
-          </section>
-
-          <section class="card panel forecast-panel" aria-labelledby="forecast-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Forecast</p>
-                <h3 id="forecast-title">Planning cash flow</h3>
-              </div>
-              <button type="button" class="secondary-link" data-export-forecast-csv>Export forecast CSV</button>
-            </div>
-
-            <p class="forecast-summary" data-forecast-summary aria-live="polite"></p>
-            <div class="forecast-metrics" aria-label="Forecast summary">
-              <div><span>Horizon</span><strong data-forecast-horizon>12 months</strong></div>
-              <div><span>Monthly growth</span><strong data-forecast-growth>0%</strong></div>
-              <div><span>Final month</span><strong data-forecast-final>$0.00</strong></div>
-              <div><span>Average month</span><strong data-forecast-average>$0.00</strong></div>
-              <div><span>Horizon total</span><strong data-forecast-total>$0.00</strong></div>
-              <div><span>Over-budget months</span><strong data-forecast-budget-months>0</strong></div>
-              <div><span>Modeled commitment saving</span><strong data-forecast-commitment-savings>$0.00</strong></div>
-            </div>
-
-            <details class="forecast-details" open>
-              <summary>Show annual planning rollup</summary>
-              <table class="forecast-table">
-                <caption class="sr-only">Annual totals for the selected planning horizon</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Planning year</th>
-                    <th scope="col">Projected total</th>
-                    <th scope="col">Average month</th>
-                    <th scope="col">Commitment saving</th>
-                    <th scope="col">Budget status</th>
-                  </tr>
-                </thead>
-                <tbody data-forecast-annual-rows></tbody>
-              </table>
-            </details>
-
-            <details class="forecast-details">
-              <summary>Show month-by-month cash flow</summary>
-              <table class="forecast-table">
-                <caption class="sr-only">Projected monthly cloud costs over the planning horizon</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Month</th>
-                    <th scope="col">Projected cost</th>
-                    <th scope="col">Commitment saving</th>
-                    <th scope="col">Budget difference</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody data-forecast-rows></tbody>
-              </table>
-            </details>
-          </section>
-
-          <section class="card panel" aria-labelledby="budget-milestones-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Budget trajectory</p>
-                <h3 id="budget-milestones-title">Forecast warning milestones</h3>
-              </div>
-            </div>
-            <p class="forecast-summary" data-budget-milestone-summary aria-live="polite"></p>
-            <table class="forecast-table">
+        <div class="split">
+          <section class="sheet" data-arrive aria-labelledby="milestones-title">
+            <h3 id="milestones-title">Storm warnings</h3>
+            <p class="lede" data-budget-milestone-summary aria-live="polite"></p>
+            <table>
               <caption class="sr-only">Forecast months when budget warning thresholds are first reached</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Threshold</th>
-                  <th scope="col">Budget used</th>
-                  <th scope="col">First reached</th>
-                  <th scope="col">Projected cost</th>
-                </tr>
-              </thead>
+              <thead><tr><th scope="col">Threshold</th><th scope="col">Budget used</th><th scope="col">First reached</th><th scope="col">Projected cost</th></tr></thead>
               <tbody data-budget-milestone-rows></tbody>
             </table>
           </section>
+          <section class="sheet" data-arrive aria-labelledby="risk-title">
+            <h3 id="risk-title">If rates move</h3>
+            <p class="lede" data-risk-summary aria-live="polite"></p>
+            <table>
+              <caption class="sr-only">Monthly rate sensitivity cases</caption>
+              <thead><tr><th scope="col">Case</th><th scope="col">Monthly cost</th><th scope="col">Budget difference</th><th scope="col">Status</th></tr></thead>
+              <tbody data-risk-rows></tbody>
+            </table>
+            <button type="button" class="button quiet" data-export-sensitivity-csv>Export sensitivity CSV</button>
+          </section>
+        </div>
 
-          <section class="card panel risk-panel" aria-labelledby="risk-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Rate sensitivity</p>
-                <h3 id="risk-title">Low, base, and high planning envelope</h3>
+        <details class="ledger" data-arrive data-lazy="forecast">
+          <summary>Year-by-year and month-by-month cash flow</summary>
+          <button type="button" class="button quiet" data-export-forecast-csv>Export forecast CSV</button>
+          <table>
+            <caption>By planning year</caption>
+            <thead><tr><th scope="col">Planning year</th><th scope="col">Projected total</th><th scope="col">Average month</th><th scope="col">Commitment saving</th><th scope="col">Budget status</th></tr></thead>
+            <tbody data-forecast-annual-rows></tbody>
+          </table>
+          <table>
+            <caption>By month</caption>
+            <thead><tr><th scope="col">Month</th><th scope="col">Projected cost</th><th scope="col">Commitment saving</th><th scope="col">Budget difference</th><th scope="col">Status</th></tr></thead>
+            <tbody data-forecast-rows></tbody>
+          </table>
+        </details>
+        </div>
+      </section>
+
+      <section class="breakdown mist" id="breakdown" data-stage="rest" aria-labelledby="breakdown-title">
+        <div class="section-head" data-arrive>
+          <h2 id="breakdown-title">Follow the money</h2>
+          <p data-allocation-summary aria-live="polite"></p>
+        </div>
+
+        <div class="sheet" data-arrive>
+          <div class="strata" data-strata></div>
+          <p class="empty" data-allocation-empty hidden>Enable a service with usage to see its share of the bill.</p>
+          <div data-allocation-body>
+            <table>
+              <caption class="sr-only">Monthly cost allocation by service</caption>
+              <thead><tr><th scope="col">Service</th><th scope="col">Monthly</th><th scope="col">Share</th><th scope="col">Running total</th></tr></thead>
+              <tbody data-allocation-rows></tbody>
+            </table>
+          </div>
+          <details class="line-items">
+            <summary>How each amount was calculated</summary>
+            <ul data-line-items></ul>
+          </details>
+        </div>
+
+        <div class="split uneven">
+          <section class="sheet" data-arrive aria-labelledby="commitment-title">
+            <h3 id="commitment-title">What a commitment could save</h3>
+            <p class="lede">Try a coverage and discount for eligible compute. Nothing here fetches prices or recommends a purchase.</p>
+            <div class="commitments">
+              <div role="group" aria-label="EC2 commitment">
+                <h4>EC2</h4>
+                <div class="dial">
+                  <label for="ec2-coverage-percent">Coverage</label>
+                  <span class="dial-value"><input id="ec2-coverage-percent" name="ec2-coverage-percent" type="number" min="0" max="100" step="1" inputmode="numeric" data-slide="lin" /><span class="unit">%</span></span>
+                </div>
+                <div class="dial">
+                  <label for="ec2-discount-percent">Discount on covered cost</label>
+                  <span class="dial-value"><input id="ec2-discount-percent" name="ec2-discount-percent" type="number" min="0" max="80" step="1" inputmode="numeric" data-slide="lin" /><span class="unit">%</span></span>
+                </div>
               </div>
-              <button type="button" class="secondary-link" data-export-sensitivity-csv>Export sensitivity CSV</button>
+              <div role="group" aria-label="RDS commitment">
+                <h4>RDS</h4>
+                <div class="dial">
+                  <label for="rds-coverage-percent">Coverage</label>
+                  <span class="dial-value"><input id="rds-coverage-percent" name="rds-coverage-percent" type="number" min="0" max="100" step="1" inputmode="numeric" data-slide="lin" /><span class="unit">%</span></span>
+                </div>
+                <div class="dial">
+                  <label for="rds-discount-percent">Discount on covered cost</label>
+                  <span class="dial-value"><input id="rds-discount-percent" name="rds-discount-percent" type="number" min="0" max="80" step="1" inputmode="numeric" data-slide="lin" /><span class="unit">%</span></span>
+                </div>
+              </div>
             </div>
-
-            <p class="forecast-summary" data-risk-summary aria-live="polite"></p>
-            <div class="forecast-metrics risk-metrics" aria-label="Rate sensitivity summary">
-              <div><span>Lower-rate case</span><strong data-risk-low>$0.00</strong></div>
-              <div><span>Current plan</span><strong data-risk-base>$0.00</strong></div>
-              <div><span>Higher-rate case</span><strong data-risk-high>$0.00</strong></div>
+            <div class="commitment-impact" data-commitment-impact hidden>
+              <dl class="facts">
+                <div><dt>Before</dt><dd data-commitment-gross>$0.00</dd></div>
+                <div><dt>Saving</dt><dd data-commitment-savings>$0.00</dd></div>
+                <div><dt>After</dt><dd data-commitment-net>$0.00</dd></div>
+              </dl>
+              <p class="hint" data-commitment-summary></p>
             </div>
-
-            <details class="forecast-details">
-              <summary>Show low, base, and high budget cases</summary>
-              <table class="forecast-table risk-table">
-                <caption class="sr-only">Monthly rate sensitivity cases</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Case</th>
-                    <th scope="col">Monthly cost</th>
-                    <th scope="col">Budget difference</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody data-risk-rows></tbody>
-              </table>
-            </details>
           </section>
 
-          <section class="card panel" aria-labelledby="rate-audit-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Rate review</p>
-                <h3 id="rate-audit-title">Editable rate audit</h3>
-              </div>
-            </div>
-            <p class="forecast-summary" data-rate-audit-summary aria-live="polite"></p>
-            <details class="forecast-details">
-              <summary>Show entered rates against bundled samples</summary>
-              <table class="forecast-table">
+          <section class="sheet" data-arrive aria-labelledby="savings-title">
+            <h3 id="savings-title">Getting back under budget</h3>
+            <p class="lede" data-savings-summary aria-live="polite"></p>
+            <ul class="targets" data-savings-targets></ul>
+            <h4>Worth a look</h4>
+            <ul class="advice" data-recommendations></ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="scenarios mist" id="scenarios" data-stage="rest" aria-labelledby="scenarios-title">
+        <div class="section-head" data-arrive>
+          <h2 id="scenarios-title">Compare plans</h2>
+          <p>Save the current sky, change something, and see which plan you would rather live under.</p>
+        </div>
+
+        <form class="scenario-save" data-arrive data-scenario-form>
+          <div class="field grow">
+            <label for="scenario-name">Name this plan</label>
+            <input id="scenario-name" name="scenario-name" type="text" maxlength="60" autocomplete="off" placeholder="Production baseline" />
+          </div>
+          <div class="field">
+            <label for="scenario-tag">Decision status</label>
+            <select id="scenario-tag" name="scenario-tag"></select>
+          </div>
+          <div class="field grow">
+            <label for="scenario-description">Decision note</label>
+            <input id="scenario-description" name="scenario-description" type="text" maxlength="240" autocomplete="off" placeholder="Why this version matters" />
+          </div>
+          <button type="submit" class="button primary" data-scenario-save>Save this plan</button>
+        </form>
+
+        <div class="scenario-tools">
+          <div class="field inline">
+            <label for="scenario-filter">Show</label>
+            <select id="scenario-filter" name="scenario-filter"></select>
+          </div>
+          <p class="feedback" data-scenario-feedback role="status"></p>
+          <button type="button" class="button quiet" data-scenario-undo hidden>Undo delete</button>
+          <button type="button" class="button quiet" data-scenarios-clear>Clear saved plans</button>
+        </div>
+        <p class="empty" data-scenario-empty>No saved plans yet. Save this one, then try a different budget or preset.</p>
+        <p class="empty" data-scenario-filter-empty hidden>No saved plans match this decision status. Choose another to see the rest.</p>
+        <ul class="postcards" data-scenario-list></ul>
+
+        <section class="sheet compare" data-arrive aria-labelledby="compare-title" data-compare-panel>
+          <div class="compare-head">
+            <h3 id="compare-title">Now, against</h3>
+            <label class="sr-only" for="compare-target">Compare the current estimate against</label>
+            <select id="compare-target" data-compare-target></select>
+          </div>
+          <p class="empty" data-compare-empty>Save at least one plan to compare it with the current estimate.</p>
+          <div data-compare-body hidden>
+            <p class="lede" data-compare-summary aria-live="polite"></p>
+            <table class="compare-table">
+              <caption class="sr-only">Per-service cost comparison</caption>
+              <thead><tr><th scope="col">Service</th><th scope="col">Now</th><th scope="col" data-compare-other-label>Saved</th><th scope="col">Difference</th></tr></thead>
+              <tbody data-compare-rows></tbody>
+              <tfoot data-compare-foot></tfoot>
+            </table>
+            <p class="hint" data-forecast-compare-summary></p>
+            <p class="hint" data-policy-compare-summary></p>
+          </div>
+        </section>
+      </section>
+
+      <section class="export" id="export" aria-labelledby="export-title">
+        <div class="mist" data-stage="rest">
+        <div class="section-head" data-arrive>
+          <h2 id="export-title">Take it with you</h2>
+          <p>Check the estimate, put a name on it, and send it to whoever signs off.</p>
+        </div>
+        <div class="split export-grid">
+          <section class="sheet" data-arrive aria-labelledby="readiness-title">
+            <h3 id="readiness-title">Before you share it</h3>
+            <p class="lede" data-readiness-summary aria-live="polite"></p>
+            <ul class="checks" data-readiness-checks aria-label="Decision readiness checks"></ul>
+            <details data-lazy="audit">
+              <summary data-rate-audit-summary></summary>
+              <table>
                 <caption class="sr-only">Enabled editable rates compared with bundled regional sample rates</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Rate</th>
-                    <th scope="col">Bundled sample</th>
-                    <th scope="col">Entered</th>
-                    <th scope="col">Difference</th>
-                  </tr>
-                </thead>
+                <thead><tr><th scope="col">Rate</th><th scope="col">Bundled sample</th><th scope="col">Entered</th><th scope="col">Difference</th></tr></thead>
                 <tbody data-rate-audit-rows></tbody>
               </table>
             </details>
           </section>
 
-          <section class="card panel readiness-panel" aria-labelledby="readiness-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Review support</p>
-                <h3 id="readiness-title">Decision readiness</h3>
+          <section class="sheet" data-arrive aria-labelledby="share-title">
+            <h3 id="share-title">Label and send</h3>
+            <div class="field">
+              <label for="estimate-name">Estimate name</label>
+              <input id="estimate-name" name="estimate-name" type="text" maxlength="60" autocomplete="off" placeholder="Estimate" aria-describedby="context-hint" />
+            </div>
+            <div class="pair">
+              <div class="field">
+                <label for="estimate-owner">Owner</label>
+                <input id="estimate-owner" name="estimate-owner" type="text" maxlength="80" autocomplete="organization" />
+              </div>
+              <div class="field">
+                <label for="cost-center">Cost centre</label>
+                <input id="cost-center" name="cost-center" type="text" maxlength="60" autocomplete="off" />
               </div>
             </div>
-
-            <p class="forecast-summary" data-readiness-summary aria-live="polite"></p>
-            <ul class="readiness-list" data-readiness-checks aria-label="Decision readiness checks"></ul>
-          </section>
-
-          <section class="card panel share-panel" aria-labelledby="share-title">
-            <div class="panel-head">
-              <div>
-                <p class="section-kicker">Export &amp; share</p>
-                <h3 id="share-title">Take this estimate with you</h3>
-              </div>
+            <div class="field">
+              <label for="estimate-notes">Review note</label>
+              <textarea id="estimate-notes" name="estimate-notes" maxlength="1000" rows="3" autocomplete="off"></textarea>
             </div>
+            <p id="context-hint" class="hint">Owner, cost centre, and note travel with JSON exports and share links, so leave them blank if they are sensitive. The name stays out of links.</p>
+            <dl class="report-context" data-report-context hidden></dl>
 
             <div class="share-actions">
-              <button type="button" class="secondary-link" data-export-json>Export JSON</button>
-              <button type="button" class="secondary-link" data-export-csv>Export CSV</button>
-              <button type="button" class="secondary-link" data-print-report>Print report</button>
-              <button type="button" class="secondary-link" data-copy-review-brief>Copy review brief</button>
-              <button type="button" class="secondary-link" data-share-native hidden>Share estimate</button>
-              <button type="button" class="secondary-link" data-copy-link>Copy share link</button>
-              <label class="import-label secondary-link">
-                Import JSON
-                <input type="file" accept="application/json,.json" data-import class="sr-only" />
-              </label>
+              <button type="button" class="button primary" data-copy-link>Copy share link</button>
+              <button type="button" class="button" data-share-native hidden>Share estimate</button>
+              <button type="button" class="button" data-copy-review-brief>Copy review brief</button>
+              <button type="button" class="button" data-print-report>Print report</button>
+              <button type="button" class="button" data-export-json>Export JSON</button>
+              <button type="button" class="button" data-export-csv>Export CSV</button>
+              <label class="button import-label">Import JSON<input type="file" accept="application/json,.json" data-import class="sr-only" /></label>
             </div>
-
-            <p class="share-feedback" data-share-feedback role="status" aria-live="polite"></p>
+            <p class="feedback" data-share-feedback role="status" aria-live="polite"></p>
           </section>
         </div>
-      </section>
 
-      <footer class="app-footer">
-        <p>
-          Static, dependency-free frontend. Pricing is simplified sample data for learning and
-          portfolio use, not an official AWS quote.
-        </p>
-        <nav class="footer-links" aria-label="Documentation">
-          <a href="docs/pricing-assumptions.md">Pricing assumptions</a>
-          <a href="docs/manual-test-checklist.md">Test checklist</a>
-          <a href="examples/scenarios.json">Example scenarios</a>
-        </nav>
-      </footer>
+        </div>
+
+        <div class="finale on-scene" data-stage="export" data-orbit>
+          <div class="finale-price" data-price-slot></div>
+          <footer class="footer">
+            <p data-pricing-note></p>
+            <nav aria-label="Documentation">
+              <a href="docs/pricing-assumptions.md">Pricing assumptions</a>
+              <a href="docs/manual-test-checklist.md">Test checklist</a>
+              <a href="examples/scenarios.json">Example scenarios</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
     </main>
   </body>
 </html>
-

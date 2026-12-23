@@ -3,6 +3,34 @@
 All notable changes to this project are documented here. This project adheres to
 semantic-versioning-style headings.
 
+## 5.0.0 - The bill as weather
+
+### Added
+
+- A real-time world above the clouds: services are cloud towers sized by cost,
+  budget health is the weather, and the monthly price stands among the towers.
+  Scrolling flies one camera through every section.
+- Services open one at a time, from the list or by clicking a tower.
+- Month-by-month forecast scrubbing and playback, sliders for every quantity, a
+  barometer, illustrated scenario cards, and opt-in ambient sound.
+- `npm start` for local development, and tests for the scene model, slider
+  tracks, and offline file list.
+- A showcase film and a new README.
+
+### Changed
+
+- Every section has a new layout and visual design in light and dark themes.
+- Scenario comparisons now state changes relative to the saved plan.
+- Repeat visits load from the device; `npm run stamp` marks each new release.
+- Smoother scrolling and dragging: page layout is no longer measured mid-frame,
+  off-screen reports update after the input settles, and type is prepared in a
+  worker.
+
+### Fixed
+
+- A startup error that left the published calculator's inputs unresponsive.
+- Offline installs were missing two modules; a test now guards the full list.
+
 ## 4.0.0 - Decision resilience
 
 ### Added
