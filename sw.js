@@ -1,5 +1,5 @@
 /** Fingerprint of the files below, written by `npm run stamp`. */
-const REVISION = 'c232dfe6d7b7';
+const REVISION = 'bc2b7b2e06fa';
 const CACHE_NAME = `cloud-cost-calculator-${REVISION}`;
 /** While developing, an edited file must never be masked by the cache. */
 const LOCAL = ['localhost', '127.0.0.1'].includes(self.location.hostname);
